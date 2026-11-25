@@ -21,9 +21,7 @@ export interface AdminUsersFiltersProps {
 export const ROLE_OPTIONS: SelectOption[] = [
     { value: 'all', label: 'Все роли' },
     { value: 'user', label: 'Пользователи' },
-    { value: 'seller', label: 'Продавцы' },
-    { value: 'moderator', label: 'Модераторы' },
-    { value: 'admin', label: 'Администраторы' },
+    { value: 'admin', label: 'Команда' },
 ];
 
 export const SORT_OPTIONS: SelectOption[] = [
@@ -113,6 +111,7 @@ export default function AdminUsersFilters({
                 <Button
                     type="button"
                     className={styles.resetButton}
+                    view='secondary'
                     onClick={handleReset}
                     aria-label="Сбросить фильтры"
                 >

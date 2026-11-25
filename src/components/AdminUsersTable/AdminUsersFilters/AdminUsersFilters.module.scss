@@ -18,28 +18,21 @@
 .search {
     flex: 1;
     min-width: 260px;
-    height: 42px;
-    background-color: #f8fafc;
-    border: 1px solid #f1f5f9;
-    border-radius: 10px;
     display: flex;
     align-items: center;
-    padding: 0 14px;
     gap: 10px;
-    transition: all 0.2s ease;
-
-    &:focus-within {
-        background-color: #ffffff;
-        border-color: #3b82f6;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
-    }
+    position: relative;
 }
 
 .searchIcon {
     color: #94a3b8;
     flex-shrink: 0;
-    width: 17px;
-    height: 17px;
+    width: 16px;
+    height: 16px;
+    position: absolute;
+    left: 16px;
+    top: 50%;
+    transform: translateY(-50%);
 }
 
 .searchInput {
@@ -47,33 +40,18 @@
     width: 100%;
 
     input {
-        width: 100% !important;
-        height: 100% !important;
-        border: none !important;
-        background: transparent !important;
-        outline: none !important;
-        box-shadow: none !important;
-        padding: 0 !important;
-        font-size: 14px !important;
-        color: #1e293b !important;
-        font-family: inherit !important;
-
-        &::placeholder {
-            color: #94a3b8 !important;
-            font-weight: 400 !important;
-        }
-
-        &:focus-visible {
-            outline: none !important;
-            box-shadow: none !important;
-        }
+        padding: 0 16px 0 40px;
+        background-color: #f8fafc;
+        border: 1px solid #f1f5f9;
+        border-radius: 10px;
+        font-size: 14px;
     }
 }
 
 .controls {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     flex-shrink: 0;
 
     @media (max-width: 640px) {
@@ -84,7 +62,7 @@
 
 .selectField {
     width: auto;
-    min-width: 150px;
+    min-width: 170px;
 
     @media (max-width: 640px) {
         width: 100%;
@@ -92,28 +70,11 @@
 }
 
 .select {
-    height: 42px !important;
-    padding: 0 14px !important;
-    background-color: #f8fafc !important;
-    border: 1px solid #f1f5f9 !important;
-    border-radius: 10px !important;
-    font-size: 14px !important;
-    font-weight: 500 !important;
-    color: #1e293b !important;
+    background-color: #f8fafc;
+    border: 1px solid #f1f5f9;
+    color: #1e293b ;
     white-space: nowrap;
-
-    &:hover {
-        background-color: #f1f5f9 !important;
-        border-color: #e2e8f0 !important;
-    }
-
-    &:focus-visible,
-    &[aria-expanded="true"] {
-        outline: none !important;
-        background-color: #ffffff !important;
-        border-color: #3b82f6 !important;
-        box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1) !important;
-    }
+    font-size: 14px;
 }
 
 .popover {
@@ -132,7 +93,6 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 8px 12px;
     font-size: 14px;
     color: #334155;
     border-radius: 6px;
@@ -152,35 +112,19 @@
 }
 
 .resetButton {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 42px !important;
-    padding: 0 12px !important;
-    border-radius: 10px !important;
-    border: none !important;
-    background: transparent !important;
-    box-shadow: none !important;
-    color: #64748b !important;
-    font-size: 14px !important;
-    font-weight: 500 !important;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    font-family: inherit;
-    white-space: nowrap;
-
-    &:hover {
-        color: #0f172a !important;
-        background-color: #f1f5f9 !important;
-    }
-
-    &:active {
-        transform: scale(0.98);
+    font-size: 14px;
+    border-radius: 8px;
+    padding: 0 16px;
+   
+    > span {
+        display: flex;
+        align-items: center;
+        gap: 12px;
     }
 }
 
 .resetIcon {
-    width: 15px;
-    height: 15px;
+    width: 20px;
+    height: auto;
     flex-shrink: 0;
 }
