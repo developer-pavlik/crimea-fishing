@@ -1,31 +1,33 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { Menu, MenuButton, MenuItem, MenuProvider } from '@ariakit/react';
 import cn from 'clsx';
 import { pluralizeRu } from '@/lib/pluralize';
+import {
+    DEFAULT_USER_NAME,
+    type AdminUserGridItem,
+    type AdminUserRole,
+} from '@/types/admin-users';
 import LocationIcon from '../../../../public/icons/location.svg';
 import EllipsisIcon from '../../../../public/icons/ellipsis.svg';
 import UserIcon from '../../../../public/icons/user.svg';
 import styles from './AdminUserGrid.module.scss';
 
-export type AdminUserRole = 'user' | 'moderator' | 'admin' | 'superadmin';
-
-export interface AdminUserGridItem {
-    id: string;
-    displayId?: string | number;
-    name: string;
-    photoUrl?: string | null;
-    role: AdminUserRole;
-    city?: string | null;
-    productsCount: number;
-    createdAt: Date | string;
-}
+export type { AdminUserGridItem, AdminUserRole } from '@/types/admin-users';
 
 export type AdminUserAction = 'profile' | 'changeRole' | 'block';
 
 export interface AdminUserGridProps {
-    users?: AdminUserGridItem[];
+    users: AdminUserGridItem[];
+    hasMore?: boolean;
+    isLoading?: boolean;
+    isFiltering?: boolean;
+    hasLoadedMore?: boolean;
+    error?: string | null;
+    onLoadMore?: () => void;
+    onRetry?: () => void;
     onAction?: (action: AdminUserAction, user: AdminUserGridItem) => void;
 }
 
@@ -65,60 +67,58 @@ function formatRegistrationDate(value: Date | string): string {
 }
 
 function formatUserMeta(user: AdminUserGridItem): string {
-    return `ID #${user.displayId ?? user.id.slice(0, 6)}`;
+    return `ID #${user.displayId ?? user.id.slice(0, 8)}`;
 }
 
-const DEFAULT_USERS: AdminUserGridItem[] = [
-    {
-        id: '84920',
-        displayId: 84920,
-        name: 'Максим Воронов',
-        photoUrl: null,
-        role: 'user',
-        city: 'Москва',
-        productsCount: 12,
-        createdAt: '2026-11-24T12:40:00',
-    },
-    {
-        id: '84919',
-        displayId: 84919,
-        name: 'Елена Соколова',
-        photoUrl: null,
-        role: 'moderator',
-        city: 'Санкт-Петербург',
-        productsCount: 3,
-        createdAt: '2026-11-24T11:15:00',
-    },
-    {
-        id: '84890',
-        displayId: 84890,
-        name: 'Артем Смирнов',
-        photoUrl: null,
-        role: 'admin',
-        city: null,
-        productsCount: 0,
-        createdAt: '2026-11-23T18:02:00',
-    },
-    {
-        id: '84850',
-        displayId: 84850,
-        name: 'Дмитрий Волков',
-        photoUrl: null,
-        role: 'superadmin',
-        city: 'Екатеринбург',
-        productsCount: 5,
-        createdAt: '2026-11-22T09:30:00',
-    },
-];
-
 export default function AdminUserGrid({
-    users = DEFAULT_USERS,
+    users,
+    hasMore = false,
+    isLoading = false,
+    isFiltering = false,
+    hasLoadedMore = false,
+    error = null,
+    onLoadMore,
+    onRetry,
     onAction,
 }: AdminUserGridProps) {
+    const sentinelRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => {
+        const sentinel = sentinelRef.current;
+
+        if (
+            !sentinel ||
+            !hasMore ||
+            isLoading ||
+            isFiltering ||
+            error ||
+            !onLoadMore
+        ) {
+            return;
+        }
+
+        const observer = new IntersectionObserver(
+            ([entry]) => {
+                if (entry?.isIntersecting) {
+                    onLoadMore();
+                }
+            },
+            { rootMargin: '200px 0px' },
+        );
+
+        observer.observe(sentinel);
+        return () => observer.disconnect();
+    }, [error, hasMore, isFiltering, isLoading, onLoadMore]);
+
     return (
         <div className={styles.gridCard}>
             <div className={styles.gridScroll}>
-                <div className={styles.grid} role="grid" aria-label="Список пользователей">
+                <div
+                    className={styles.grid}
+                    role="grid"
+                    aria-label="Список пользователей"
+                    aria-busy={isFiltering || isLoading}
+                >
                     <div className={styles.gridHeader} role="row">
                         <div className={styles.headerCell} role="columnheader">
                             Пользователь
@@ -143,11 +143,21 @@ export default function AdminUserGrid({
                         </div>
                     </div>
 
-                    <div className={styles.gridBody} role="rowgroup">
-                        {users.length === 0 ? (
-                            <div className={styles.emptyState}>Пользователи не найдены</div>
+                    <div
+                        className={cn(
+                            styles.gridBody,
+                            isFiltering && styles.gridBody_loading,
+                        )}
+                        role="rowgroup"
+                    >
+                        {users.length === 0 && !isFiltering && !error ? (
+                            <div className={styles.emptyState}>
+                                Пользователи не найдены
+                            </div>
                         ) : (
                             users.map((user) => {
+                                const displayName =
+                                    user.name.trim() || DEFAULT_USER_NAME;
                                 const avatarUrl = user.photoUrl?.trim();
                                 const city = user.city?.trim();
                                 const productsWord = pluralizeRu(user.productsCount, [
@@ -163,7 +173,7 @@ export default function AdminUserGrid({
                                                 {avatarUrl ? (
                                                     <Image
                                                         src={avatarUrl}
-                                                        alt={user.name}
+                                                        alt={displayName}
                                                         width={40}
                                                         height={40}
                                                         unoptimized
@@ -174,7 +184,9 @@ export default function AdminUserGrid({
                                                 )}
                                             </div>
                                             <div className={styles.userInfo}>
-                                                <span className={styles.userName}>{user.name}</span>
+                                                <span className={styles.userName}>
+                                                    {displayName}
+                                                </span>
                                                 <span className={styles.userMeta}>
                                                     {formatUserMeta(user)}
                                                 </span>
@@ -228,7 +240,7 @@ export default function AdminUserGrid({
                                             <MenuProvider placement="bottom-end">
                                                 <MenuButton
                                                     className={styles.actionButton}
-                                                    aria-label={`Действия для ${user.name}`}
+                                                    aria-label={`Действия для ${displayName}`}
                                                 >
                                                     <EllipsisIcon className={styles.actionIcon} />
                                                 </MenuButton>
@@ -264,6 +276,35 @@ export default function AdminUserGrid({
                     </div>
                 </div>
             </div>
+
+            {error ? (
+                <div className={styles.loadState} role="alert">
+                    <span>{error}</span>
+                    {onRetry ? (
+                        <button
+                            type="button"
+                            className={styles.retryButton}
+                            onClick={onRetry}
+                        >
+                            Повторить
+                        </button>
+                    ) : null}
+                </div>
+            ) : isLoading || isFiltering ? (
+                <div className={styles.loadState} role="status" aria-live="polite">
+                    Загружаем пользователей…
+                </div>
+            ) : hasMore ? (
+                <div
+                    ref={sentinelRef}
+                    className={styles.loadSentinel}
+                    aria-hidden="true"
+                />
+            ) : hasLoadedMore && users.length > 0 ? (
+                <div className={styles.loadState} role="status">
+                    Показаны все пользователи
+                </div>
+            ) : null}
         </div>
     );
 }
