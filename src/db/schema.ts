@@ -1,5 +1,6 @@
 import {
   bigint,
+  check,
   foreignKey,
   index,
   jsonb,
@@ -9,6 +10,7 @@ import {
   timestamp,
   text,
   unique,
+  uniqueIndex,
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
@@ -22,6 +24,12 @@ export const userRole = pgEnum("user_role", [
 ]);
 
 export const productCondition = pgEnum("product_condition", ["new", "used"]);
+
+export const userRestrictionType = pgEnum("user_restriction_type", [
+  "view_content",
+  "post_comments",
+  "create_products",
+]);
 
 export const users = pgTable(
   "users",
@@ -145,5 +153,55 @@ export const sessions = pgTable(
       columns: [table.userId],
       foreignColumns: [users.id],
     }).onDelete("cascade"),
+  ],
+);
+
+export const userRestrictions = pgTable(
+  "user_restrictions",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    userId: uuid("user_id").notNull(),
+    type: userRestrictionType("type").notNull(),
+    reason: text("reason"),
+    expiresAt: timestamp("expires_at", { withTimezone: true, mode: "date" }),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .defaultNow()
+      .notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+    revokedBy: uuid("revoked_by"),
+    revokeReason: text("revoke_reason"),
+  },
+  (table) => [
+    foreignKey({
+      name: "fk_user_restriction_user",
+      columns: [table.userId],
+      foreignColumns: [users.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "fk_user_restriction_created_by",
+      columns: [table.createdBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    foreignKey({
+      name: "fk_user_restriction_revoked_by",
+      columns: [table.revokedBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    uniqueIndex("user_restrictions_one_open_per_type_uidx")
+      .on(table.userId, table.type)
+      .where(sql`${table.revokedAt} is null`),
+    index("user_restrictions_user_created_at_idx").on(
+      table.userId,
+      table.createdAt.desc(),
+    ),
+    check(
+      "user_restrictions_expires_after_created_chk",
+      sql`${table.expiresAt} is null OR ${table.expiresAt} > ${table.createdAt}`,
+    ),
+    check(
+      "user_restrictions_revoked_after_created_chk",
+      sql`${table.revokedAt} is null OR ${table.revokedAt} >= ${table.createdAt}`,
+    ),
   ],
 );
