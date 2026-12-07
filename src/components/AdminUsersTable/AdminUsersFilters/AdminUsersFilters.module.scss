@@ -9,13 +9,10 @@
     box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03), 0 -28px 0 0 #f9fafb;
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
     width: 100%;
     box-sizing: border-box;
-
-    @media (max-width: 960px) {
-        flex-wrap: wrap;
-    }
 }
 
 .search {
@@ -54,12 +51,11 @@
 .controls {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
     gap: 12px;
-    flex-shrink: 0;
 
     @media (max-width: 640px) {
         width: 100%;
-        flex-wrap: wrap;
     }
 }
 
@@ -87,7 +83,7 @@
     padding: 6px;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
     z-index: 1000;
-    min-width: 160px;
+    min-width: max-content;
     outline: none;
     box-sizing: border-box;
 }

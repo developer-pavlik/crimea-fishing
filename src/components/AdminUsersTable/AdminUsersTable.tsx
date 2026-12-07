@@ -2,13 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+    DEFAULT_ADMIN_USERS_RESTRICTION,
     DEFAULT_ADMIN_USERS_ROLE,
     DEFAULT_ADMIN_USERS_SORT,
+    isAdminUsersRestrictionFilter,
     isAdminUsersRoleFilter,
     isAdminUsersSort,
     normalizeAdminUsersSearch,
     type AdminUserGridItem,
     type AdminUsersPage,
+    type AdminUsersRestrictionFilter,
     type AdminUsersRoleFilter,
     type AdminUsersSort,
 } from '@/types/admin-users';
@@ -23,6 +26,7 @@ const RETRY_BASE_DELAY_MS = 400;
 
 interface QueryState {
     search: string;
+    restriction: AdminUsersRestrictionFilter;
     role: AdminUsersRoleFilter;
     sort: AdminUsersSort;
 }
@@ -116,6 +120,9 @@ export default function AdminUsersTable({
     );
 
     const [searchInput, setSearchInput] = useState('');
+    const [restriction, setRestriction] = useState<AdminUsersRestrictionFilter>(
+        DEFAULT_ADMIN_USERS_RESTRICTION,
+    );
     const [role, setRole] = useState<AdminUsersRoleFilter>(
         DEFAULT_ADMIN_USERS_ROLE,
     );
@@ -127,6 +134,7 @@ export default function AdminUsersTable({
     const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const appliedQueryRef = useRef<QueryState>({
         search: '',
+        restriction: DEFAULT_ADMIN_USERS_RESTRICTION,
         role: DEFAULT_ADMIN_USERS_ROLE,
         sort: DEFAULT_ADMIN_USERS_SORT,
     });
@@ -202,6 +210,15 @@ export default function AdminUsersTable({
                         );
                         if (query.search) {
                             url.searchParams.set('search', query.search);
+                        }
+                        if (
+                            query.restriction !==
+                            DEFAULT_ADMIN_USERS_RESTRICTION
+                        ) {
+                            url.searchParams.set(
+                                'restriction',
+                                query.restriction,
+                            );
                         }
                         if (query.role !== DEFAULT_ADMIN_USERS_ROLE) {
                             url.searchParams.set('role', query.role);
@@ -292,6 +309,13 @@ export default function AdminUsersTable({
                             return;
                         }
 
+                        if (!append) {
+                            // Не показываем устаревший список под новыми фильтрами.
+                            setItems([]);
+                            setNextCursor(null);
+                            setHasMore(false);
+                            setHasLoadedMore(false);
+                        }
                         setError(
                             timedOut
                                 ? 'Не удалось загрузить пользователей: превышено время ожидания.'
@@ -345,11 +369,29 @@ export default function AdminUsersTable({
                 return;
             }
             void fetchPage(
-                { search: normalized, role, sort },
+                { search: normalized, restriction, role, sort },
                 null,
                 false,
             );
         }, SEARCH_DEBOUNCE_MS);
+    };
+
+    const handleRestrictionChange = (value: string) => {
+        if (!isAdminUsersRestrictionFilter(value) || value === restriction) {
+            return;
+        }
+        clearPendingSearch();
+        setRestriction(value);
+        void fetchPage(
+            {
+                search: normalizeAdminUsersSearch(searchInput),
+                restriction: value,
+                role,
+                sort,
+            },
+            null,
+            false,
+        );
     };
 
     const handleRoleChange = (value: string) => {
@@ -361,6 +403,7 @@ export default function AdminUsersTable({
         void fetchPage(
             {
                 search: normalizeAdminUsersSearch(searchInput),
+                restriction,
                 role: value,
                 sort,
             },
@@ -378,6 +421,7 @@ export default function AdminUsersTable({
         void fetchPage(
             {
                 search: normalizeAdminUsersSearch(searchInput),
+                restriction,
                 role,
                 sort: value,
             },
@@ -390,14 +434,18 @@ export default function AdminUsersTable({
         clearPendingSearch();
         const isAlreadyDefault =
             searchInput === '' &&
+            restriction === DEFAULT_ADMIN_USERS_RESTRICTION &&
             role === DEFAULT_ADMIN_USERS_ROLE &&
             sort === DEFAULT_ADMIN_USERS_SORT &&
             appliedQueryRef.current.search === '' &&
+            appliedQueryRef.current.restriction ===
+                DEFAULT_ADMIN_USERS_RESTRICTION &&
             appliedQueryRef.current.role === DEFAULT_ADMIN_USERS_ROLE &&
             appliedQueryRef.current.sort === DEFAULT_ADMIN_USERS_SORT &&
             error === null;
 
         setSearchInput('');
+        setRestriction(DEFAULT_ADMIN_USERS_RESTRICTION);
         setRole(DEFAULT_ADMIN_USERS_ROLE);
         setSort(DEFAULT_ADMIN_USERS_SORT);
 
@@ -408,6 +456,7 @@ export default function AdminUsersTable({
         void fetchPage(
             {
                 search: '',
+                restriction: DEFAULT_ADMIN_USERS_RESTRICTION,
                 role: DEFAULT_ADMIN_USERS_ROLE,
                 sort: DEFAULT_ADMIN_USERS_SORT,
             },
@@ -438,21 +487,24 @@ export default function AdminUsersTable({
         void fetchPage(
             {
                 search: normalizeAdminUsersSearch(searchInput),
+                restriction,
                 role,
                 sort,
             },
             null,
             false,
         );
-    }, [fetchPage, nextCursor, role, searchInput, sort]);
+    }, [fetchPage, nextCursor, restriction, role, searchInput, sort]);
 
     return (
         <div className={styles.tableWrapper}>
             <AdminUsersFilters
                 search={searchInput}
+                restriction={restriction}
                 role={role}
                 sort={sort}
                 onSearchChange={handleSearchChange}
+                onRestrictionChange={handleRestrictionChange}
                 onRoleChange={handleRoleChange}
                 onSortChange={handleSortChange}
                 onReset={handleReset}

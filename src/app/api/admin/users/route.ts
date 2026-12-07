@@ -4,8 +4,10 @@ import {
     InvalidAdminUsersCursorError,
 } from "@/lib/admin-users";
 import {
+    DEFAULT_ADMIN_USERS_RESTRICTION,
     DEFAULT_ADMIN_USERS_ROLE,
     DEFAULT_ADMIN_USERS_SORT,
+    isAdminUsersRestrictionFilter,
     isAdminUsersRoleFilter,
     isAdminUsersSort,
     normalizeAdminUsersSearch,
@@ -32,12 +34,23 @@ export async function GET(request: Request) {
         const searchParams = new URL(request.url).searchParams;
         const cursor = searchParams.get("cursor");
         const roleValue = searchParams.get("role");
+        const restrictionValue = searchParams.get("restriction");
         const sortValue = searchParams.get("sort");
         const search = normalizeAdminUsersSearch(searchParams.get("search"));
 
         if (roleValue !== null && !isAdminUsersRoleFilter(roleValue)) {
             return Response.json(
                 { error: "Некорректный фильтр роли." },
+                { status: 400 },
+            );
+        }
+
+        if (
+            restrictionValue !== null &&
+            !isAdminUsersRestrictionFilter(restrictionValue)
+        ) {
+            return Response.json(
+                { error: "Некорректный фильтр ограничений." },
                 { status: 400 },
             );
         }
@@ -53,6 +66,7 @@ export async function GET(request: Request) {
             cursor,
             search,
             role: roleValue ?? DEFAULT_ADMIN_USERS_ROLE,
+            restriction: restrictionValue ?? DEFAULT_ADMIN_USERS_RESTRICTION,
             sort: sortValue ?? DEFAULT_ADMIN_USERS_SORT,
         });
 

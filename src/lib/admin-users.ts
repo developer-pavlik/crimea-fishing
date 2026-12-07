@@ -1,18 +1,30 @@
 import "server-only";
 
 import { unstable_rethrow } from "next/navigation";
-import { and, eq, gt, inArray, sql, type SQL } from "drizzle-orm";
+import {
+    and,
+    eq,
+    exists,
+    gt,
+    inArray,
+    isNull,
+    or,
+    sql,
+    type SQL,
+} from "drizzle-orm";
 import { db } from "@/db";
-import { products, sessions, users } from "@/db/schema";
+import { products, sessions, userRestrictions, users } from "@/db/schema";
 import { getAccessSession } from "@/lib/auth";
 import { CURSOR_TIMESTAMP_PATTERN, UUID_PATTERN } from "@/lib/products";
 import {
+    DEFAULT_ADMIN_USERS_RESTRICTION,
     DEFAULT_ADMIN_USERS_ROLE,
     DEFAULT_ADMIN_USERS_SORT,
     DEFAULT_USER_NAME,
     normalizeAdminUsersSearch,
     type AdminUserRole,
     type AdminUsersPage,
+    type AdminUsersRestrictionFilter,
     type AdminUsersRoleFilter,
     type AdminUsersSort,
 } from "@/types/admin-users";
@@ -147,6 +159,7 @@ export interface AdminUsersPageOptions {
     cursor?: string | null;
     search?: string;
     role?: AdminUsersRoleFilter;
+    restriction?: AdminUsersRestrictionFilter;
     sort?: AdminUsersSort;
 }
 
@@ -154,6 +167,7 @@ export async function getAdminUsersPage({
     cursor: cursorValue = null,
     search: rawSearch = "",
     role = DEFAULT_ADMIN_USERS_ROLE,
+    restriction = DEFAULT_ADMIN_USERS_RESTRICTION,
     sort = DEFAULT_ADMIN_USERS_SORT,
 }: AdminUsersPageOptions = {}): Promise<AdminUsersPage> {
     const cursor =
@@ -174,6 +188,28 @@ export async function getAdminUsersPage({
         roleCondition = eq(users.role, "user");
     } else if (role === "admin") {
         roleCondition = inArray(users.role, TEAM_ROLES);
+    }
+
+    let restrictionCondition: SQL | undefined;
+    if (restriction !== "all") {
+        restrictionCondition = exists(
+            db
+                .select({ one: sql`1` })
+                .from(userRestrictions)
+                .where(
+                    and(
+                        eq(userRestrictions.userId, users.id),
+                        isNull(userRestrictions.revokedAt),
+                        or(
+                            isNull(userRestrictions.expiresAt),
+                            gt(userRestrictions.expiresAt, sql`now()`),
+                        ),
+                        restriction === "any"
+                            ? undefined
+                            : eq(userRestrictions.type, restriction),
+                    ),
+                ),
+        );
     }
 
     let searchCondition: SQL | undefined;
@@ -261,7 +297,14 @@ export async function getAdminUsersPage({
             })
             .from(users)
             .leftJoin(productCounts, eq(productCounts.seller, users.id))
-            .where(and(roleCondition, searchCondition, cursorCondition))
+            .where(
+                and(
+                    roleCondition,
+                    restrictionCondition,
+                    searchCondition,
+                    cursorCondition,
+                ),
+            )
             .orderBy(...orderBy)
             .limit(ADMIN_USERS_PER_PAGE + 1);
 
