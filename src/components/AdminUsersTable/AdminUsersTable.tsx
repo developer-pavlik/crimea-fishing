@@ -15,7 +15,10 @@ import {
     type AdminUsersRoleFilter,
     type AdminUsersSort,
 } from '@/types/admin-users';
-import AdminUserGrid from './AdminUserGrid/AdminUserGrid';
+import AdminUserCard from '@/components/AdminUserCard/AdminUserCard';
+import AdminUserGrid, {
+    type AdminUserAction,
+} from './AdminUserGrid/AdminUserGrid';
 import AdminUsersFilters from './AdminUsersFilters/AdminUsersFilters';
 import styles from './AdminUsersTable.module.scss';
 
@@ -127,6 +130,9 @@ export default function AdminUsersTable({
         DEFAULT_ADMIN_USERS_ROLE,
     );
     const [sort, setSort] = useState<AdminUsersSort>(DEFAULT_ADMIN_USERS_SORT);
+    const [selectedUser, setSelectedUser] = useState<AdminUserGridItem | null>(
+        null,
+    );
 
     const mountedRef = useRef(false);
     const loadingMoreRef = useRef(false);
@@ -496,6 +502,19 @@ export default function AdminUsersTable({
         );
     }, [fetchPage, nextCursor, restriction, role, searchInput, sort]);
 
+    const handleUserAction = useCallback(
+        (action: AdminUserAction, user: AdminUserGridItem) => {
+            if (action === 'profile') {
+                setSelectedUser(user);
+            }
+        },
+        [],
+    );
+
+    const handleCloseUserCard = useCallback(() => {
+        setSelectedUser(null);
+    }, []);
+
     return (
         <div className={styles.tableWrapper}>
             <AdminUsersFilters
@@ -518,6 +537,13 @@ export default function AdminUsersTable({
                 error={error}
                 onLoadMore={handleLoadMore}
                 onRetry={handleRetry}
+                onRowClick={setSelectedUser}
+                onAction={handleUserAction}
+            />
+            <AdminUserCard
+                open={selectedUser !== null}
+                onClose={handleCloseUserCard}
+                user={selectedUser}
             />
         </div>
     );

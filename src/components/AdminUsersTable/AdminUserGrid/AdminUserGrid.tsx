@@ -28,6 +28,7 @@ export interface AdminUserGridProps {
     error?: string | null;
     onLoadMore?: () => void;
     onRetry?: () => void;
+    onRowClick?: (user: AdminUserGridItem) => void;
     onAction?: (action: AdminUserAction, user: AdminUserGridItem) => void;
 }
 
@@ -79,6 +80,7 @@ export default function AdminUserGrid({
     error = null,
     onLoadMore,
     onRetry,
+    onRowClick,
     onAction,
 }: AdminUserGridProps) {
     const sentinelRef = useRef<HTMLDivElement | null>(null);
@@ -167,7 +169,12 @@ export default function AdminUserGrid({
                                 ]);
 
                                 return (
-                                    <div key={user.id} className={styles.gridRow} role="row">
+                                    <div
+                                        key={user.id}
+                                        className={styles.gridRow}
+                                        role="row"
+                                        onClick={() => onRowClick?.(user)}
+                                    >
                                         <div className={styles.userCell} role="gridcell">
                                             <div className={styles.avatar}>
                                                 {avatarUrl ? (
@@ -236,7 +243,13 @@ export default function AdminUserGrid({
                                             {formatRegistrationDate(user.createdAt)}
                                         </div>
 
-                                        <div className={styles.actionsCell} role="gridcell">
+                                        <div
+                                            className={styles.actionsCell}
+                                            role="gridcell"
+                                            onClick={(event) =>
+                                                event.stopPropagation()
+                                            }
+                                        >
                                             <MenuProvider placement="bottom-end">
                                                 <MenuButton
                                                     className={styles.actionButton}

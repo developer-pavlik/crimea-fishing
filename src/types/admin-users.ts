@@ -20,7 +20,9 @@ export interface AdminUserGridItem {
     name: string;
     photoUrl?: string | null;
     role: AdminUserRole;
+    telegramId: string | null;
     city?: string | null;
+    about: string | null;
     productsCount: number;
     createdAt: Date | string;
 }

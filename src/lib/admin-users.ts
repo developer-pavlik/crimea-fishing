@@ -287,6 +287,7 @@ export async function getAdminUsersPage({
                 photoUrl: users.photoUrl,
                 role: users.role,
                 city: users.city,
+                about: users.about,
                 createdAt: users.createdAt,
                 productsCount: sql<number>`coalesce(${productCounts.count}, 0)::int`,
                 cursorCreatedAt: sql<string>`to_char(
@@ -321,7 +322,9 @@ export async function getAdminUsersPage({
                 name: row.username?.trim() || DEFAULT_USER_NAME,
                 photoUrl: row.photoUrl,
                 role: row.role,
+                telegramId: row.telegramId ? row.telegramId.toString() : null,
                 city: row.city,
+                about: row.about,
                 productsCount: row.productsCount,
                 createdAt: (row.createdAt ?? new Date(0)).toISOString(),
             })),
