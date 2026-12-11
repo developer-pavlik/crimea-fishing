@@ -5,12 +5,13 @@ import { db } from "@/db";
 import { categories } from "@/db/schema";
 
 const REVALIDATE_SECONDS = 60 * 60;
-const CATEGORIES_TAG = "categories";
+export const CATEGORIES_TAG = "categories";
 
 export type MenuCategory = {
   id: string;
   name: string;
   slug: string;
+  icon: string | null;
   description: string | null;
 };
 
@@ -21,6 +22,7 @@ export const getMenuCategories = unstable_cache(
         id: categories.id,
         name: categories.name,
         slug: categories.slug,
+        icon: categories.icon,
         description: categories.description,
       })
       .from(categories)

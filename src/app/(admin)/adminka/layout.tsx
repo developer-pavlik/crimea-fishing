@@ -36,7 +36,7 @@ export default async function AdminLayout({
 
     return (
         <div className={styles.adminLayout}>
-            <AdminSidebar />
+            <AdminSidebar userRole={user.role} />
             <main className={styles.content}>
                 {children}
             </main>

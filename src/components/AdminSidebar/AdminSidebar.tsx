@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import Logo from '@/components/Logo/Logo';
+import type { AdminUserRole } from '@/types/admin-users';
 import styles from './AdminSidebar.module.scss';
 import ExitIcon from '../../../public/icons/exit.svg';
 import CategoryIcon from '../../../public/icons/category.svg';
@@ -11,7 +12,12 @@ import ImgIcon from '../../../public/icons/img.svg';
 import MainIcon from '../../../public/icons/main.svg';
 import UsersIcon from '../../../public/icons/users.svg';
 
-const navItems = [
+const navItems: Array<{
+    label: string;
+    href: string;
+    icon: React.ReactNode;
+    allowedRoles?: AdminUserRole[];
+}> = [
     {
         label: 'Главная',
         href: '/adminka',
@@ -31,6 +37,7 @@ const navItems = [
         label: 'Категории',
         href: '/adminka/categories',
         icon: <CategoryIcon />,
+        allowedRoles: ['admin', 'superadmin'],
     },
     {
         label: 'Баннеры',
@@ -39,8 +46,15 @@ const navItems = [
     },
 ];
 
-const AdminSidebar = () => {
+interface AdminSidebarProps {
+    userRole: AdminUserRole;
+}
+
+const AdminSidebar = ({ userRole }: AdminSidebarProps) => {
     const pathname = usePathname();
+    const visibleItems = navItems.filter(
+        (item) => !item.allowedRoles || item.allowedRoles.includes(userRole),
+    );
 
     return (
         <aside className={styles.sidebar}>
@@ -52,7 +66,7 @@ const AdminSidebar = () => {
             </div>
             <nav className={styles.nav}>
                 <ul className={styles.list}>
-                    {navItems.map((item) => {
+                    {visibleItems.map((item) => {
                         const isActive =
                             item.href === '/adminka'
                                 ? pathname === '/adminka'
