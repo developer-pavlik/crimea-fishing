@@ -13,6 +13,7 @@ import {
 import LocationIcon from '../../../../public/icons/location.svg';
 import EllipsisIcon from '../../../../public/icons/ellipsis.svg';
 import UserIcon from '../../../../public/icons/user.svg';
+import BanIcon from '../../../../public/icons/ban.svg';
 import styles from './AdminUserGrid.module.scss';
 
 export type { AdminUserGridItem, AdminUserRole } from '@/types/admin-users';
@@ -196,9 +197,31 @@ export default function AdminUserGrid({
                                                 <span className={styles.userName}>
                                                     {displayName}
                                                 </span>
-                                                <span className={styles.userMeta}>
-                                                    {formatUserMeta(user)}
-                                                </span>
+                                                <div className={styles.userMetaRow}>
+                                                    <span className={styles.userMeta}>
+                                                        {formatUserMeta(user)}
+                                                    </span>
+                                                    {user.hasActiveRestrictions && (
+                                                        <button
+                                                            type="button"
+                                                            className={styles.restrictedBadge}
+                                                            aria-label={`Ограничения пользователя ${displayName}`}
+                                                            onClick={(event) => {
+                                                                event.stopPropagation();
+                                                                onAction?.(
+                                                                    'restrictions',
+                                                                    user,
+                                                                );
+                                                            }}
+                                                        >
+                                                            <BanIcon
+                                                                className={styles.restrictedIcon}
+                                                                aria-hidden="true"
+                                                            />
+                                                            <span>Ограничен</span>
+                                                        </button>
+                                                    )}
+                                                </div>
                                             </div>
                                         </div>
 

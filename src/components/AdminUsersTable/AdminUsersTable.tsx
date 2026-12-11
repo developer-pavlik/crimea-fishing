@@ -540,14 +540,30 @@ export default function AdminUsersTable({
         setSelectedUser(null);
     }, []);
 
-    const handleRestrictionsChange = useCallback(() => {
-        if (
-            appliedQueryRef.current.restriction !==
-            DEFAULT_ADMIN_USERS_RESTRICTION
-        ) {
-            void fetchPage(appliedQueryRef.current, null, false);
-        }
-    }, [fetchPage]);
+    const handleRestrictionsChange = useCallback(
+        (userId: string, hasActiveRestrictions: boolean) => {
+            setItems((prev) =>
+                prev.map((item) =>
+                    item.id === userId
+                        ? { ...item, hasActiveRestrictions }
+                        : item,
+                ),
+            );
+            setSelectedUser((prev) =>
+                prev && prev.id === userId
+                    ? { ...prev, hasActiveRestrictions }
+                    : prev,
+            );
+
+            if (
+                appliedQueryRef.current.restriction !==
+                DEFAULT_ADMIN_USERS_RESTRICTION
+            ) {
+                void fetchPage(appliedQueryRef.current, null, false);
+            }
+        },
+        [fetchPage],
+    );
 
     const handleUserRoleChange = useCallback(
         (userId: string, nextRole: AdminUserRole) => {

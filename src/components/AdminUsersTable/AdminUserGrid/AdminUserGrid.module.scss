@@ -123,6 +123,13 @@ $grid-columns: minmax(250px, 2.2fr) minmax(140px, 1.1fr) minmax(150px, 1.2fr) mi
     text-overflow: ellipsis;
 }
 
+.userMetaRow {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
 .userMeta {
     font-size: 13px;
     color: #64748b;
@@ -130,6 +137,42 @@ $grid-columns: minmax(250px, 2.2fr) minmax(140px, 1.1fr) minmax(150px, 1.2fr) mi
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+.restrictedBadge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    flex-shrink: 0;
+    padding: 2px 8px;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    background-color: #fef2f2;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.35;
+    color: #dc2626;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+        background-color: #fee2e2;
+        border-color: #fca5a5;
+        color: #b91c1c;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #dc2626;
+        outline-offset: 2px;
+    }
+}
+
+.restrictedIcon {
+    width: 12px;
+    height: 12px;
+    flex-shrink: 0;
 }
 
 .roleBadge {

@@ -192,8 +192,26 @@ export async function getAdminUsersPage({
         roleCondition = inArray(users.role, TEAM_ROLES);
     }
 
+    const hasActiveRestrictionsExpr = exists(
+        db
+            .select({ one: sql`1` })
+            .from(userRestrictions)
+            .where(
+                and(
+                    eq(userRestrictions.userId, users.id),
+                    isNull(userRestrictions.revokedAt),
+                    or(
+                        isNull(userRestrictions.expiresAt),
+                        gt(userRestrictions.expiresAt, sql`now()`),
+                    ),
+                ),
+            ),
+    );
+
     let restrictionCondition: SQL | undefined;
-    if (restriction !== "all") {
+    if (restriction === "any") {
+        restrictionCondition = hasActiveRestrictionsExpr;
+    } else if (restriction !== "all") {
         restrictionCondition = exists(
             db
                 .select({ one: sql`1` })
@@ -206,9 +224,7 @@ export async function getAdminUsersPage({
                             isNull(userRestrictions.expiresAt),
                             gt(userRestrictions.expiresAt, sql`now()`),
                         ),
-                        restriction === "any"
-                            ? undefined
-                            : eq(userRestrictions.type, restriction),
+                        eq(userRestrictions.type, restriction),
                     ),
                 ),
         );
@@ -292,6 +308,7 @@ export async function getAdminUsersPage({
                 about: users.about,
                 createdAt: users.createdAt,
                 productsCount: sql<number>`coalesce(${productCounts.count}, 0)::int`,
+                hasActiveRestrictions: sql<boolean>`${hasActiveRestrictionsExpr}`,
                 cursorCreatedAt: sql<string>`to_char(
                     ${normalizedCreatedAt} at time zone 'UTC',
                     'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
@@ -328,6 +345,7 @@ export async function getAdminUsersPage({
                 city: row.city,
                 about: row.about,
                 productsCount: row.productsCount,
+                hasActiveRestrictions: Boolean(row.hasActiveRestrictions),
                 createdAt: (row.createdAt ?? new Date(0)).toISOString(),
             })),
             hasMore,

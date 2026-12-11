@@ -71,7 +71,10 @@ export interface AdminUserCardProps {
     user: AdminUserCardData | null;
     currentActor?: AdminCurrentActor | null;
     initialTab?: AdminUserCardTab;
-    onRestrictionsChange?: () => void;
+    onRestrictionsChange?: (
+        userId: string,
+        hasActiveRestrictions: boolean,
+    ) => void;
     onRoleChange?: (userId: string, nextRole: AdminUserRole) => void;
 }
 
@@ -369,7 +372,7 @@ export default function AdminUserCard({
                         items: nextItems,
                     };
                 });
-                onRestrictionsChange?.();
+                onRestrictionsChange?.(userId, true);
                 return true;
             } catch {
                 setActionError(
@@ -418,6 +421,11 @@ export default function AdminUserCard({
                     return;
                 }
 
+                const nextHasActiveRestrictions =
+                    restrictionsState.userId === userId &&
+                    restrictionsState.items.some(
+                        (existing) => existing.id !== restriction.id,
+                    );
                 setRestrictionsState((current) => {
                     if (current.userId !== userId) {
                         return current;
@@ -429,7 +437,7 @@ export default function AdminUserCard({
                         ),
                     };
                 });
-                onRestrictionsChange?.();
+                onRestrictionsChange?.(userId, nextHasActiveRestrictions);
             } catch {
                 setActionError(
                     "Не удалось снять ограничение. Попробуйте ещё раз.",
@@ -438,7 +446,7 @@ export default function AdminUserCard({
                 setRevokingId(null);
             }
         },
-        [userId, onRestrictionsChange],
+        [userId, restrictionsState, onRestrictionsChange],
     );
 
     const visibleRoleError =

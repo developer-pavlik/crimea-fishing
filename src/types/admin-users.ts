@@ -44,6 +44,7 @@ export interface AdminUserGridItem {
     city?: string | null;
     about: string | null;
     productsCount: number;
+    hasActiveRestrictions: boolean;
     createdAt: Date | string;
 }
 
