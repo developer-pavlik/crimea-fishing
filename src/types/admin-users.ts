@@ -53,6 +53,18 @@ export interface AdminUsersPage {
     hasMore: boolean;
 }
 
+export interface AdminCurrentActor {
+    id: string;
+    role: AdminUserRole;
+}
+
+export interface AdminUserRoleUpdateResponse {
+    user: {
+        id: string;
+        role: AdminUserRole;
+    };
+}
+
 export const DEFAULT_ADMIN_USERS_ROLE: AdminUsersRoleFilter = "all";
 export const DEFAULT_ADMIN_USERS_RESTRICTION: AdminUsersRestrictionFilter =
     "all";
@@ -67,6 +79,43 @@ const ADMIN_ROLE_RANK: Record<AdminUserRole, number> = {
     admin: 2,
     superadmin: 3,
 };
+
+export function isAdminUserRole(value: string): value is AdminUserRole {
+    return (
+        value === "user" ||
+        value === "moderator" ||
+        value === "admin" ||
+        value === "superadmin"
+    );
+}
+
+export function canViewRoleManagementTab(actorRole: AdminUserRole): boolean {
+    return actorRole === "admin" || actorRole === "superadmin";
+}
+
+export function canManageUserRole(
+    actorId: string,
+    actorRole: AdminUserRole,
+    targetId: string,
+    targetRole: AdminUserRole,
+): boolean {
+    if (actorId === targetId || !canViewRoleManagementTab(actorRole)) {
+        return false;
+    }
+
+    return ADMIN_ROLE_RANK[actorRole] > ADMIN_ROLE_RANK[targetRole];
+}
+
+export function canAssignUserRole(
+    actorRole: AdminUserRole,
+    nextRole: AdminUserRole,
+): boolean {
+    if (!canViewRoleManagementTab(actorRole)) {
+        return false;
+    }
+
+    return ADMIN_ROLE_RANK[actorRole] > ADMIN_ROLE_RANK[nextRole];
+}
 
 export function canManageUserRestrictions(
     actorId: string,

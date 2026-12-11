@@ -7,7 +7,12 @@ import styles from './AdminUsers.module.scss';
 async function AdminUsersTableLoader() {
     const result = await getInitialAdminUsersPage();
 
-    return <AdminUsersTable initialPage={result.ok ? result.page : null} />;
+    return (
+        <AdminUsersTable
+            initialPage={result.ok ? result.page : null}
+            currentActor={result.ok ? result.actor : null}
+        />
+    );
 }
 
 export default function AdminUsers() {

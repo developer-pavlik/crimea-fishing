@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+    canViewRoleManagementTab,
     DEFAULT_ADMIN_USERS_RESTRICTION,
     DEFAULT_ADMIN_USERS_ROLE,
     DEFAULT_ADMIN_USERS_SORT,
@@ -9,7 +10,9 @@ import {
     isAdminUsersRoleFilter,
     isAdminUsersSort,
     normalizeAdminUsersSearch,
+    type AdminCurrentActor,
     type AdminUserGridItem,
+    type AdminUserRole,
     type AdminUsersPage,
     type AdminUsersRestrictionFilter,
     type AdminUsersRoleFilter,
@@ -99,11 +102,13 @@ function waitForRetry(delay: number, signal: AbortSignal): Promise<boolean> {
 
 export interface AdminUsersTableProps {
     initialPage: AdminUsersPage | null;
+    currentActor?: AdminCurrentActor | null;
     isInitialLoading?: boolean;
 }
 
 export default function AdminUsersTable({
     initialPage,
+    currentActor = null,
     isInitialLoading = false,
 }: AdminUsersTableProps) {
     const [items, setItems] = useState<AdminUserGridItem[]>(
@@ -511,17 +516,24 @@ export default function AdminUsersTable({
         setSelectedUser(user);
     }, []);
 
+    const canSeeRoleTab = currentActor
+        ? canViewRoleManagementTab(currentActor.role)
+        : false;
+
     const handleUserAction = useCallback(
         (action: AdminUserAction, user: AdminUserGridItem) => {
             if (action === 'profile') {
                 setSelectedUserTab('general');
+                setSelectedUser(user);
+            } else if (action === 'changeRole' && canSeeRoleTab) {
+                setSelectedUserTab('role');
                 setSelectedUser(user);
             } else if (action === 'restrictions') {
                 setSelectedUserTab('restrictions');
                 setSelectedUser(user);
             }
         },
-        [],
+        [canSeeRoleTab],
     );
 
     const handleCloseUserCard = useCallback(() => {
@@ -536,6 +548,24 @@ export default function AdminUsersTable({
             void fetchPage(appliedQueryRef.current, null, false);
         }
     }, [fetchPage]);
+
+    const handleUserRoleChange = useCallback(
+        (userId: string, nextRole: AdminUserRole) => {
+            setItems((prev) =>
+                prev.map((item) =>
+                    item.id === userId ? { ...item, role: nextRole } : item,
+                ),
+            );
+            setSelectedUser((prev) =>
+                prev && prev.id === userId ? { ...prev, role: nextRole } : prev,
+            );
+
+            if (appliedQueryRef.current.role !== DEFAULT_ADMIN_USERS_ROLE) {
+                void fetchPage(appliedQueryRef.current, null, false);
+            }
+        },
+        [fetchPage],
+    );
 
     return (
         <div className={styles.tableWrapper}>
@@ -557,6 +587,7 @@ export default function AdminUsersTable({
                 isFiltering={isFiltering}
                 hasLoadedMore={hasLoadedMore}
                 error={error}
+                canManageRoles={canSeeRoleTab}
                 onLoadMore={handleLoadMore}
                 onRetry={handleRetry}
                 onRowClick={handleRowClick}
@@ -566,8 +597,10 @@ export default function AdminUsersTable({
                 open={selectedUser !== null}
                 onClose={handleCloseUserCard}
                 user={selectedUser}
+                currentActor={currentActor}
                 initialTab={selectedUserTab}
                 onRestrictionsChange={handleRestrictionsChange}
+                onRoleChange={handleUserRoleChange}
             />
         </div>
     );

@@ -13,7 +13,11 @@ import {
 } from "@ariakit/react";
 import cn from "clsx";
 import {
+    canManageUserRole,
+    canViewRoleManagementTab,
     DEFAULT_USER_NAME,
+    isAdminUserRole,
+    type AdminCurrentActor,
     type AdminUserRestrictionDuration,
     type AdminUserRestrictionItem,
     type AdminUserRestrictionsResponse,
@@ -28,9 +32,10 @@ import ExternalLinkIcon from "../../../public/icons/external-link.svg";
 import TelegramIcon from "../../../public/icons/telegram.svg";
 import CalendarIcon from "../../../public/icons/calendar.svg";
 import AdminUserRestrictionsTab from "./AdminUserRestrictionsTab";
+import AdminUserRoleTab from "./AdminUserRoleTab";
 import styles from "./AdminUserCard.module.scss";
 
-export type AdminUserCardTab = "general" | "restrictions";
+export type AdminUserCardTab = "general" | "restrictions" | "role";
 
 export interface AdminUserCardData {
     id: string;
@@ -64,8 +69,10 @@ export interface AdminUserCardProps {
     open: boolean;
     onClose: () => void;
     user: AdminUserCardData | null;
+    currentActor?: AdminCurrentActor | null;
     initialTab?: AdminUserCardTab;
     onRestrictionsChange?: () => void;
+    onRoleChange?: (userId: string, nextRole: AdminUserRole) => void;
 }
 
 const ROLE_LABELS: Record<AdminUserRole, string> = {
@@ -133,21 +140,31 @@ export default function AdminUserCard({
     open,
     onClose,
     user,
+    currentActor = null,
     initialTab = "general",
     onRestrictionsChange,
+    onRoleChange,
 }: AdminUserCardProps) {
     const [copiedState, setCopiedState] = useState<CopiedState | null>(null);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const sessionKey = open && user ? `${user.id}:${initialTab}` : "";
+    const canSeeRoleTab = currentActor
+        ? canViewRoleManagementTab(currentActor.role)
+        : false;
+    const effectiveInitialTab: AdminUserCardTab =
+        initialTab === "role" && !canSeeRoleTab ? "general" : initialTab;
+
+    const sessionKey = open && user ? `${user.id}:${effectiveInitialTab}` : "";
     const [tabOverride, setTabOverride] = useState<{
         sessionKey: string;
         tab: AdminUserCardTab;
     } | null>(null);
-    const activeTab: AdminUserCardTab =
+    const rawActiveTab: AdminUserCardTab =
         tabOverride && tabOverride.sessionKey === sessionKey
             ? tabOverride.tab
-            : initialTab;
+            : effectiveInitialTab;
+    const activeTab: AdminUserCardTab =
+        rawActiveTab === "role" && !canSeeRoleTab ? "general" : rawActiveTab;
 
     const [restrictionsState, setRestrictionsState] =
         useState<RestrictionsState>({
@@ -162,6 +179,12 @@ export default function AdminUserCard({
         useState<AdminUserRestrictionType | null>(null);
     const [revokingId, setRevokingId] = useState<string | null>(null);
     const [reloadNonce, setReloadNonce] = useState(0);
+    const [isSavingRole, setIsSavingRole] = useState(false);
+    const [roleFeedback, setRoleFeedback] = useState<{
+        userId: string;
+        error: string | null;
+        success: string | null;
+    } | null>(null);
 
     const clearCopyTimer = useCallback(() => {
         if (copyTimerRef.current) {
@@ -418,6 +441,91 @@ export default function AdminUserCard({
         [userId, onRestrictionsChange],
     );
 
+    const visibleRoleError =
+        userId !== null && roleFeedback?.userId === userId
+            ? roleFeedback.error
+            : null;
+    const visibleRoleSuccess =
+        userId !== null && roleFeedback?.userId === userId
+            ? roleFeedback.success
+            : null;
+
+    const handleClearRoleFeedback = useCallback(() => {
+        setRoleFeedback(null);
+    }, []);
+
+    const handleSaveRole = useCallback(
+        async (nextRole: AdminUserRole): Promise<boolean> => {
+            if (!userId) {
+                return false;
+            }
+
+            setRoleFeedback(null);
+            setIsSavingRole(true);
+
+            try {
+                const response = await fetch(
+                    `/api/admin/users/${encodeURIComponent(userId)}/role`,
+                    {
+                        method: "PATCH",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({ role: nextRole }),
+                    },
+                );
+
+                let data: unknown;
+                try {
+                    data = await response.json();
+                } catch {
+                    data = null;
+                }
+
+                const updatedRole =
+                    typeof data === "object" &&
+                    data !== null &&
+                    "user" in data &&
+                    typeof data.user === "object" &&
+                    data.user !== null &&
+                    "role" in data.user &&
+                    typeof data.user.role === "string" &&
+                    isAdminUserRole(data.user.role)
+                        ? data.user.role
+                        : null;
+
+                if (!response.ok || !updatedRole) {
+                    setRoleFeedback({
+                        userId,
+                        error:
+                            getResponseError(data) ??
+                            "Не удалось изменить роль. Попробуйте ещё раз.",
+                        success: null,
+                    });
+                    return false;
+                }
+
+                onRoleChange?.(userId, updatedRole);
+                setRoleFeedback({
+                    userId,
+                    error: null,
+                    success: "Роль пользователя обновлена.",
+                });
+                return true;
+            } catch {
+                setRoleFeedback({
+                    userId,
+                    error: "Не удалось изменить роль. Попробуйте ещё раз.",
+                    success: null,
+                });
+                return false;
+            } finally {
+                setIsSavingRole(false);
+            }
+        },
+        [userId, onRoleChange],
+    );
+
     const copiedField =
         open && user && copiedState?.userId === user.id
             ? copiedState.field
@@ -460,6 +568,10 @@ export default function AdminUserCard({
         ? `/user/${encodeURIComponent(user.id)}`
         : undefined;
     const activeRestrictionsCount = restrictionItems.length;
+    const canManageRole =
+        currentActor !== null &&
+        user !== null &&
+        canManageUserRole(currentActor.id, currentActor.role, user.id, role);
 
     const handleAutoFocusOnHide = useCallback((element: HTMLElement | null) => {
         element?.focus({ preventScroll: true });
@@ -573,9 +685,11 @@ export default function AdminUserCard({
                 setSelectedId={(selectedId) => {
                     if (
                         selectedId === "general" ||
-                        selectedId === "restrictions"
+                        selectedId === "restrictions" ||
+                        (selectedId === "role" && canSeeRoleTab)
                     ) {
                         setActionError(null);
+                        setRoleFeedback(null);
                         setTabOverride({ sessionKey, tab: selectedId });
                     }
                 }}
@@ -597,6 +711,11 @@ export default function AdminUserCard({
                                 </span>
                             )}
                     </Tab>
+                    {canSeeRoleTab && (
+                        <Tab id="role" className={styles.tab}>
+                            Управление ролью
+                        </Tab>
+                    )}
                 </TabList>
 
                 <div className={styles.body}>
@@ -737,6 +856,22 @@ export default function AdminUserCard({
                             onRevoke={handleRevokeRestriction}
                         />
                     </TabPanel>
+
+                    {canSeeRoleTab && currentActor && (
+                        <TabPanel tabId="role" className={styles.tabPanel}>
+                            <AdminUserRoleTab
+                                key={userId ?? "none"}
+                                currentRole={role}
+                                actorRole={currentActor.role}
+                                canManage={canManageRole}
+                                isSaving={isSavingRole}
+                                error={visibleRoleError}
+                                successMessage={visibleRoleSuccess}
+                                onClearFeedback={handleClearRoleFeedback}
+                                onSave={handleSaveRole}
+                            />
+                        </TabPanel>
+                    )}
                 </div>
             </TabProvider>
 

@@ -749,6 +749,228 @@
     }
 }
 
+.roleSection {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+
+    .sectionTitle {
+        margin: 0;
+    }
+}
+
+.roleSuccessAlert {
+    padding: 10px 14px;
+    border: 1px solid #bbf7d0;
+    border-radius: 10px;
+    background-color: #f0fdf4;
+    color: #15803d;
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+.roleOptionsList {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.roleOptionCard {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    width: 100%;
+    padding: 16px 18px;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    background-color: #ffffff;
+    color: #0f172a;
+    text-align: left;
+    font-family: inherit;
+    cursor: pointer;
+    transition:
+        border-color 0.15s ease,
+        background-color 0.15s ease,
+        box-shadow 0.15s ease;
+
+    &:hover:not(:disabled) {
+        border-color: #cbd5e1;
+        background-color: #f8fafc;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary-btn-color, #31a5d9);
+        outline-offset: 2px;
+    }
+
+    &_selected {
+        border-color: var(--primary-btn-color, #31a5d9);
+        background-color: #f0f9ff;
+
+        &:hover:not(:disabled) {
+            border-color: var(--primary-btn-color, #31a5d9);
+            background-color: #f0f9ff;
+        }
+    }
+
+    &_disabled {
+        border-color: #e2e8f0;
+        background-color: #f8fafc;
+        cursor: not-allowed;
+
+        .roleOptionTitle {
+            color: #94a3b8;
+        }
+
+        .roleOptionDescription {
+            color: #94a3b8;
+        }
+    }
+}
+
+.roleRadio {
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-top: 1px;
+    border: 1.5px solid #cbd5e1;
+    border-radius: 50%;
+    background-color: #ffffff;
+    box-sizing: border-box;
+    transition: border-color 0.15s ease, border-width 0.15s ease;
+
+    &_checked {
+        border: 6px solid var(--primary-btn-color, #31a5d9);
+        background-color: #ffffff;
+    }
+
+    &_disabled {
+        border-color: #e2e8f0;
+        background-color: #f8fafc;
+
+        &.roleRadio_checked {
+            border: 6px solid #94a3b8;
+            background-color: #ffffff;
+        }
+    }
+}
+
+.roleOptionIcon {
+    flex-shrink: 0;
+    width: 18px;
+    height: 18px;
+    margin-top: 2px;
+    color: #64748b;
+
+    &_selected {
+        color: #0284c7;
+    }
+
+    &_disabled {
+        color: #94a3b8;
+    }
+}
+
+.roleOptionBody {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+    flex: 1;
+}
+
+.roleOptionTitleRow {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.roleOptionTitle {
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #0f172a;
+}
+
+.roleCurrentBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background-color: #dbeafe;
+    color: #1e40af;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+.roleOptionDescription {
+    font-size: 13px;
+    line-height: 1.45;
+    color: #64748b;
+}
+
+.roleUnavailable {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: #94a3b8;
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.3;
+    white-space: nowrap;
+}
+
+.roleLockIcon {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+}
+
+.roleActions {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 6px;
+}
+
+.roleSaveButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 10px;
+    background-color: var(--primary-btn-color, #31a5d9);
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+
+    &:hover:not(:disabled) {
+        background-color: #2794c4;
+    }
+
+    &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary-btn-color, #31a5d9);
+        outline-offset: 2px;
+    }
+}
+
 .sectionTitle {
     margin: 0 0 12px;
     font-size: 11px;
@@ -929,6 +1151,20 @@
 
     .restrictionFormActions {
         flex-wrap: wrap;
+    }
+
+    .roleOptionCard {
+        flex-wrap: wrap;
+        padding: 14px;
+    }
+
+    .roleUnavailable {
+        width: 100%;
+        padding-left: 52px;
+    }
+
+    .roleSaveButton {
+        width: 100%;
     }
 
     .infoCard {

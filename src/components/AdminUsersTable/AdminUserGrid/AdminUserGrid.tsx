@@ -26,6 +26,7 @@ export interface AdminUserGridProps {
     isFiltering?: boolean;
     hasLoadedMore?: boolean;
     error?: string | null;
+    canManageRoles?: boolean;
     onLoadMore?: () => void;
     onRetry?: () => void;
     onRowClick?: (user: AdminUserGridItem) => void;
@@ -78,6 +79,7 @@ export default function AdminUserGrid({
     isFiltering = false,
     hasLoadedMore = false,
     error = null,
+    canManageRoles = false,
     onLoadMore,
     onRetry,
     onRowClick,
@@ -264,12 +266,14 @@ export default function AdminUserGrid({
                                                     >
                                                         Открыть профиль
                                                     </MenuItem>
-                                                    <MenuItem
-                                                        className={styles.menuItem}
-                                                        onClick={() => onAction?.('changeRole', user)}
-                                                    >
-                                                        Изменить роль
-                                                    </MenuItem>
+                                                    {canManageRoles && (
+                                                        <MenuItem
+                                                            className={styles.menuItem}
+                                                            onClick={() => onAction?.('changeRole', user)}
+                                                        >
+                                                            Изменить роль
+                                                        </MenuItem>
+                                                    )}
                                                     <MenuItem
                                                         className={cn(
                                                             styles.menuItem,

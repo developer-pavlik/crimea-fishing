@@ -14,6 +14,7 @@ import {
 } from "drizzle-orm";
 import { db } from "@/db";
 import { products, sessions, userRestrictions, users } from "@/db/schema";
+import { getAdminActor } from "@/lib/admin-user-restrictions";
 import { getAccessSession } from "@/lib/auth";
 import { CURSOR_TIMESTAMP_PATTERN, UUID_PATTERN } from "@/lib/products";
 import {
@@ -22,6 +23,7 @@ import {
     DEFAULT_ADMIN_USERS_SORT,
     DEFAULT_USER_NAME,
     normalizeAdminUsersSearch,
+    type AdminCurrentActor,
     type AdminUserRole,
     type AdminUsersPage,
     type AdminUsersRestrictionFilter,
@@ -352,17 +354,21 @@ export async function getAdminUsersPage({
 }
 
 export async function getInitialAdminUsersPage(): Promise<
-    { ok: true; page: AdminUsersPage } | { ok: false }
+    { ok: true; page: AdminUsersPage; actor: AdminCurrentActor } | { ok: false }
 > {
     try {
-        const access = await checkAdminUsersAccess();
-        if (access !== "ok") {
+        const actorResult = await getAdminActor();
+        if (actorResult.status !== "ok") {
             return { ok: false };
         }
 
         return {
             ok: true,
             page: await getAdminUsersPage({ cursor: null }),
+            actor: {
+                id: actorResult.actor.id,
+                role: actorResult.actor.role,
+            },
         };
     } catch (error) {
         unstable_rethrow(error);
