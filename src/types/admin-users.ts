@@ -7,6 +7,26 @@ export type AdminUserRestrictionType =
     | "post_comments"
     | "create_products";
 
+export type AdminUserRestrictionDuration =
+    | "24h"
+    | "7d"
+    | "30d"
+    | "permanent";
+
+export interface AdminUserRestrictionItem {
+    id: string;
+    type: AdminUserRestrictionType;
+    reason: string | null;
+    expiresAt: string | null;
+    createdAt: string;
+    createdByName: string | null;
+}
+
+export interface AdminUserRestrictionsResponse {
+    items: AdminUserRestrictionItem[];
+    canManage: boolean;
+}
+
 export type AdminUsersRestrictionFilter =
     | "all"
     | "any"
@@ -39,6 +59,49 @@ export const DEFAULT_ADMIN_USERS_RESTRICTION: AdminUsersRestrictionFilter =
 export const DEFAULT_ADMIN_USERS_SORT: AdminUsersSort = "newest";
 export const DEFAULT_USER_NAME = "Пользователь без имени";
 export const ADMIN_USERS_SEARCH_MAX_LENGTH = 100;
+export const ADMIN_USER_RESTRICTION_REASON_MAX_LENGTH = 500;
+
+const ADMIN_ROLE_RANK: Record<AdminUserRole, number> = {
+    user: 0,
+    moderator: 1,
+    admin: 2,
+    superadmin: 3,
+};
+
+export function canManageUserRestrictions(
+    actorId: string,
+    actorRole: AdminUserRole,
+    targetId: string,
+    targetRole: AdminUserRole,
+): boolean {
+    if (actorId === targetId) {
+        return false;
+    }
+
+    return ADMIN_ROLE_RANK[actorRole] > ADMIN_ROLE_RANK[targetRole];
+}
+
+export function isAdminUserRestrictionDuration(
+    value: string,
+): value is AdminUserRestrictionDuration {
+    return (
+        value === "24h" ||
+        value === "7d" ||
+        value === "30d" ||
+        value === "permanent"
+    );
+}
+
+export function normalizeAdminUserRestrictionReason(
+    value: string | null | undefined,
+): string | null {
+    const trimmed = (value ?? "").trim();
+    if (trimmed.length === 0) {
+        return null;
+    }
+
+    return trimmed.slice(0, ADMIN_USER_RESTRICTION_REASON_MAX_LENGTH);
+}
 
 export function isAdminUsersRoleFilter(
     value: string,

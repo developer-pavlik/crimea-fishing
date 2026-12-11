@@ -2,10 +2,22 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { Dialog, DialogDismiss, DialogHeading } from "@ariakit/react";
+import {
+    Dialog,
+    DialogDismiss,
+    DialogHeading,
+    Tab,
+    TabList,
+    TabPanel,
+    TabProvider,
+} from "@ariakit/react";
 import cn from "clsx";
 import {
     DEFAULT_USER_NAME,
+    type AdminUserRestrictionDuration,
+    type AdminUserRestrictionItem,
+    type AdminUserRestrictionsResponse,
+    type AdminUserRestrictionType,
     type AdminUserRole,
 } from "@/types/admin-users";
 import UserIcon from "../../../public/icons/user.svg";
@@ -15,7 +27,10 @@ import CheckmarkIcon from "../../../public/icons/checkmark.svg";
 import ExternalLinkIcon from "../../../public/icons/external-link.svg";
 import TelegramIcon from "../../../public/icons/telegram.svg";
 import CalendarIcon from "../../../public/icons/calendar.svg";
+import AdminUserRestrictionsTab from "./AdminUserRestrictionsTab";
 import styles from "./AdminUserCard.module.scss";
+
+export type AdminUserCardTab = "general" | "restrictions";
 
 export interface AdminUserCardData {
     id: string;
@@ -35,12 +50,22 @@ interface CopiedState {
     field: CopyField;
 }
 
+interface RestrictionsState {
+    userId: string;
+    status: "loading" | "ready" | "error";
+    items: AdminUserRestrictionItem[];
+    canManage: boolean;
+    loadError: string | null;
+}
+
 const COPY_FEEDBACK_DURATION_MS = 1500;
 
 export interface AdminUserCardProps {
     open: boolean;
     onClose: () => void;
     user: AdminUserCardData | null;
+    initialTab?: AdminUserCardTab;
+    onRestrictionsChange?: () => void;
 }
 
 const ROLE_LABELS: Record<AdminUserRole, string> = {
@@ -65,7 +90,7 @@ const SHORT_MONTHS_RU = [
     "дек",
 ];
 
-function formatRegistrationDate(value: Date | string): string {
+function formatDateRu(value: Date | string): string {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return "—";
 
@@ -78,13 +103,65 @@ function formatRegistrationDate(value: Date | string): string {
     return `${day} ${month} ${year}, ${hours}:${minutes}`;
 }
 
+function getResponseError(value: unknown): string | undefined {
+    if (
+        typeof value === "object" &&
+        value !== null &&
+        "error" in value &&
+        typeof value.error === "string"
+    ) {
+        return value.error;
+    }
+
+    return undefined;
+}
+
+function isRestrictionsResponse(
+    value: unknown,
+): value is AdminUserRestrictionsResponse {
+    return (
+        typeof value === "object" &&
+        value !== null &&
+        "items" in value &&
+        Array.isArray(value.items) &&
+        "canManage" in value &&
+        typeof value.canManage === "boolean"
+    );
+}
+
 export default function AdminUserCard({
     open,
     onClose,
     user,
+    initialTab = "general",
+    onRestrictionsChange,
 }: AdminUserCardProps) {
     const [copiedState, setCopiedState] = useState<CopiedState | null>(null);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const sessionKey = open && user ? `${user.id}:${initialTab}` : "";
+    const [tabOverride, setTabOverride] = useState<{
+        sessionKey: string;
+        tab: AdminUserCardTab;
+    } | null>(null);
+    const activeTab: AdminUserCardTab =
+        tabOverride && tabOverride.sessionKey === sessionKey
+            ? tabOverride.tab
+            : initialTab;
+
+    const [restrictionsState, setRestrictionsState] =
+        useState<RestrictionsState>({
+            userId: "",
+            status: "loading",
+            items: [],
+            canManage: false,
+            loadError: null,
+        });
+    const [actionError, setActionError] = useState<string | null>(null);
+    const [submittingType, setSubmittingType] =
+        useState<AdminUserRestrictionType | null>(null);
+    const [revokingId, setRevokingId] = useState<string | null>(null);
+    const [reloadNonce, setReloadNonce] = useState(0);
 
     const clearCopyTimer = useCallback(() => {
         if (copyTimerRef.current) {
@@ -94,6 +171,252 @@ export default function AdminUserCard({
     }, []);
 
     useEffect(() => clearCopyTimer, [clearCopyTimer]);
+
+    const userId = open && user ? user.id : null;
+
+    useEffect(() => {
+        if (!userId) {
+            return;
+        }
+
+        const controller = new AbortController();
+
+        const loadRestrictions = async () => {
+            try {
+                const response = await fetch(
+                    `/api/admin/users/${encodeURIComponent(userId)}/restrictions`,
+                    { signal: controller.signal },
+                );
+
+                let data: unknown;
+                try {
+                    data = await response.json();
+                } catch {
+                    data = null;
+                }
+
+                if (controller.signal.aborted) {
+                    return;
+                }
+
+                if (!response.ok || !isRestrictionsResponse(data)) {
+                    setRestrictionsState({
+                        userId,
+                        status: "error",
+                        items: [],
+                        canManage: false,
+                        loadError:
+                            getResponseError(data) ??
+                            "Не удалось загрузить ограничения. Попробуйте ещё раз.",
+                    });
+                    return;
+                }
+
+                setRestrictionsState({
+                    userId,
+                    status: "ready",
+                    items: data.items,
+                    canManage: data.canManage,
+                    loadError: null,
+                });
+            } catch {
+                if (controller.signal.aborted) {
+                    return;
+                }
+                setRestrictionsState({
+                    userId,
+                    status: "error",
+                    items: [],
+                    canManage: false,
+                    loadError:
+                        "Не удалось загрузить ограничения. Попробуйте ещё раз.",
+                });
+            }
+        };
+
+        void loadRestrictions();
+
+        return () => {
+            controller.abort();
+        };
+    }, [userId, reloadNonce]);
+
+    const currentRestrictionsLoaded =
+        userId !== null && restrictionsState.userId === userId;
+    const isLoadingRestrictions =
+        userId !== null &&
+        (!currentRestrictionsLoaded || restrictionsState.status === "loading");
+    const restrictionItems = currentRestrictionsLoaded
+        ? restrictionsState.items
+        : [];
+    const canManageRestrictions = currentRestrictionsLoaded
+        ? restrictionsState.canManage
+        : false;
+    const restrictionsLoadError = currentRestrictionsLoaded
+        ? restrictionsState.loadError
+        : null;
+    const visibleActionError = currentRestrictionsLoaded ? actionError : null;
+
+    const handleRetryRestrictions = useCallback(() => {
+        if (!userId) {
+            return;
+        }
+        setActionError(null);
+        setRestrictionsState({
+            userId,
+            status: "loading",
+            items: [],
+            canManage: false,
+            loadError: null,
+        });
+        setReloadNonce((value) => value + 1);
+    }, [userId]);
+
+    const handleApplyRestriction = useCallback(
+        async ({
+            type,
+            duration,
+            reason,
+        }: {
+            type: AdminUserRestrictionType;
+            duration: AdminUserRestrictionDuration;
+            reason: string;
+        }): Promise<boolean> => {
+            if (!userId) {
+                return false;
+            }
+
+            setActionError(null);
+            setSubmittingType(type);
+
+            try {
+                const response = await fetch(
+                    `/api/admin/users/${encodeURIComponent(userId)}/restrictions`,
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json",
+                        },
+                        body: JSON.stringify({
+                            type,
+                            duration,
+                            reason,
+                        }),
+                    },
+                );
+
+                let data: unknown;
+                try {
+                    data = await response.json();
+                } catch {
+                    data = null;
+                }
+
+                if (
+                    !response.ok ||
+                    typeof data !== "object" ||
+                    data === null ||
+                    !("item" in data) ||
+                    typeof data.item !== "object" ||
+                    data.item === null
+                ) {
+                    setActionError(
+                        getResponseError(data) ??
+                            "Не удалось применить ограничение. Попробуйте ещё раз.",
+                    );
+                    if (response.status === 409) {
+                        setReloadNonce((value) => value + 1);
+                    }
+                    return false;
+                }
+
+                const created = data.item as AdminUserRestrictionItem;
+                setRestrictionsState((current) => {
+                    if (current.userId !== userId) {
+                        return current;
+                    }
+                    const nextItems = [
+                        created,
+                        ...current.items.filter(
+                            (existing) => existing.type !== created.type,
+                        ),
+                    ];
+                    return {
+                        ...current,
+                        items: nextItems,
+                    };
+                });
+                onRestrictionsChange?.();
+                return true;
+            } catch {
+                setActionError(
+                    "Не удалось применить ограничение. Попробуйте ещё раз.",
+                );
+                return false;
+            } finally {
+                setSubmittingType(null);
+            }
+        },
+        [userId, onRestrictionsChange],
+    );
+
+    const handleRevokeRestriction = useCallback(
+        async (restriction: AdminUserRestrictionItem) => {
+            if (!userId) {
+                return;
+            }
+
+            setActionError(null);
+            setRevokingId(restriction.id);
+
+            try {
+                const response = await fetch(
+                    `/api/admin/users/${encodeURIComponent(userId)}/restrictions/${encodeURIComponent(restriction.id)}`,
+                    {
+                        method: "DELETE",
+                    },
+                );
+
+                let data: unknown;
+                try {
+                    data = await response.json();
+                } catch {
+                    data = null;
+                }
+
+                if (!response.ok) {
+                    setActionError(
+                        getResponseError(data) ??
+                            "Не удалось снять ограничение. Попробуйте ещё раз.",
+                    );
+                    if (response.status === 404) {
+                        setReloadNonce((value) => value + 1);
+                    }
+                    return;
+                }
+
+                setRestrictionsState((current) => {
+                    if (current.userId !== userId) {
+                        return current;
+                    }
+                    return {
+                        ...current,
+                        items: current.items.filter(
+                            (existing) => existing.id !== restriction.id,
+                        ),
+                    };
+                });
+                onRestrictionsChange?.();
+            } catch {
+                setActionError(
+                    "Не удалось снять ограничение. Попробуйте ещё раз.",
+                );
+            } finally {
+                setRevokingId(null);
+            }
+        },
+        [userId, onRestrictionsChange],
+    );
 
     const copiedField =
         open && user && copiedState?.userId === user.id
@@ -132,10 +455,11 @@ export default function AdminUserCard({
     const telegramId = rawTelegramId.length > 0 ? rawTelegramId : null;
     const city = user?.city?.trim();
     const about = user?.about?.trim();
-    const registeredAt = user ? formatRegistrationDate(user.createdAt) : "—";
+    const registeredAt = user ? formatDateRu(user.createdAt) : "—";
     const publicProfileHref = user
         ? `/user/${encodeURIComponent(user.id)}`
         : undefined;
+    const activeRestrictionsCount = restrictionItems.length;
 
     const handleAutoFocusOnHide = useCallback((element: HTMLElement | null) => {
         element?.focus({ preventScroll: true });
@@ -244,106 +568,177 @@ export default function AdminUserCard({
                 </div>
             </div>
 
-            <div className={styles.body}>
-                <h3 className={styles.sectionTitle}>Основные данные</h3>
-
-                <div className={styles.infoCard}>
-                    <div className={styles.infoGrid}>
-                        <div className={styles.infoItem}>
-                            <span className={styles.fieldLabel}>Telegram</span>
-                            <div className={styles.fieldValue}>
-                                <TelegramIcon className={styles.telegramIcon} />
-                                <span
-                                    className={cn(
-                                        styles.fieldValueText,
-                                        !telegramId &&
-                                            styles.fieldValueText_empty,
-                                    )}
-                                >
-                                    {telegramId ?? "Не привязан"}
+            <TabProvider
+                selectedId={activeTab}
+                setSelectedId={(selectedId) => {
+                    if (
+                        selectedId === "general" ||
+                        selectedId === "restrictions"
+                    ) {
+                        setActionError(null);
+                        setTabOverride({ sessionKey, tab: selectedId });
+                    }
+                }}
+            >
+                <TabList
+                    className={styles.tabList}
+                    aria-label="Разделы карточки пользователя"
+                >
+                    <Tab id="general" className={styles.tab}>
+                        Основные данные
+                    </Tab>
+                    <Tab id="restrictions" className={styles.tab}>
+                        <span>Ограничения доступа</span>
+                        {!isLoadingRestrictions &&
+                            !restrictionsLoadError &&
+                            activeRestrictionsCount > 0 && (
+                                <span className={styles.tabBadge}>
+                                    {activeRestrictionsCount}
                                 </span>
-                                {telegramId && (
-                                    <button
-                                        type="button"
-                                        className={cn(
-                                            styles.copyButton,
-                                            copiedField === "telegramId" &&
-                                                styles.copyButton_copied,
-                                        )}
-                                        onClick={() => {
-                                            void handleCopy(
-                                                "telegramId",
-                                                telegramId,
-                                            );
-                                        }}
-                                        aria-label={
-                                            copiedField === "telegramId"
-                                                ? "Telegram ID скопирован"
-                                                : "Скопировать Telegram ID"
-                                        }
-                                        title={
-                                            copiedField === "telegramId"
-                                                ? "Скопировано"
-                                                : "Скопировать Telegram ID"
-                                        }
-                                    >
-                                        {copiedField === "telegramId" ? (
-                                            <CheckmarkIcon
-                                                className={styles.copyIcon}
-                                            />
-                                        ) : (
-                                            <CopyIcon
-                                                className={styles.copyIcon}
-                                            />
-                                        )}
-                                    </button>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className={styles.infoItem}>
-                            <span className={styles.fieldLabel}>Город</span>
-                            <div className={styles.fieldValue}>
-                                <LocationIcon className={styles.locationIcon} />
-                                <span
-                                    className={cn(
-                                        styles.fieldValueText,
-                                        !city && styles.fieldValueText_empty,
-                                    )}
-                                >
-                                    {city ?? "Не указан"}
-                                </span>
-                            </div>
-                        </div>
-
-                        <div className={styles.infoItem}>
-                            <span className={styles.fieldLabel}>
-                                Регистрация
-                            </span>
-                            <div className={styles.fieldValue}>
-                                <CalendarIcon className={styles.metaIcon} />
-                                <span className={styles.fieldValueText}>
-                                    {registeredAt}
-                                </span>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className={styles.cardDivider} />
-
-                    <div className={styles.aboutBlock}>
-                        <span className={styles.fieldLabel}>О себе</span>
-                        <p
-                            className={cn(
-                                styles.aboutText,
-                                !about && styles.aboutText_empty,
                             )}
-                        >
-                            {about ?? "Пользователь пока ничего не указал о себе."}
-                        </p>
-                    </div>
+                    </Tab>
+                </TabList>
+
+                <div className={styles.body}>
+                    <TabPanel tabId="general" className={styles.tabPanel}>
+                        <h3 className={styles.sectionTitle}>Основные данные</h3>
+
+                        <div className={styles.infoCard}>
+                            <div className={styles.infoGrid}>
+                                <div className={styles.infoItem}>
+                                    <span className={styles.fieldLabel}>
+                                        Telegram
+                                    </span>
+                                    <div className={styles.fieldValue}>
+                                        <TelegramIcon
+                                            className={styles.telegramIcon}
+                                        />
+                                        <span
+                                            className={cn(
+                                                styles.fieldValueText,
+                                                !telegramId &&
+                                                    styles.fieldValueText_empty,
+                                            )}
+                                        >
+                                            {telegramId ?? "Не привязан"}
+                                        </span>
+                                        {telegramId && (
+                                            <button
+                                                type="button"
+                                                className={cn(
+                                                    styles.copyButton,
+                                                    copiedField ===
+                                                        "telegramId" &&
+                                                        styles.copyButton_copied,
+                                                )}
+                                                onClick={() => {
+                                                    void handleCopy(
+                                                        "telegramId",
+                                                        telegramId,
+                                                    );
+                                                }}
+                                                aria-label={
+                                                    copiedField === "telegramId"
+                                                        ? "Telegram ID скопирован"
+                                                        : "Скопировать Telegram ID"
+                                                }
+                                                title={
+                                                    copiedField === "telegramId"
+                                                        ? "Скопировано"
+                                                        : "Скопировать Telegram ID"
+                                                }
+                                            >
+                                                {copiedField ===
+                                                "telegramId" ? (
+                                                    <CheckmarkIcon
+                                                        className={
+                                                            styles.copyIcon
+                                                        }
+                                                    />
+                                                ) : (
+                                                    <CopyIcon
+                                                        className={
+                                                            styles.copyIcon
+                                                        }
+                                                    />
+                                                )}
+                                            </button>
+                                        )}
+                                    </div>
+                                </div>
+
+                                <div className={styles.infoItem}>
+                                    <span className={styles.fieldLabel}>
+                                        Город
+                                    </span>
+                                    <div className={styles.fieldValue}>
+                                        <LocationIcon
+                                            className={styles.locationIcon}
+                                        />
+                                        <span
+                                            className={cn(
+                                                styles.fieldValueText,
+                                                !city &&
+                                                    styles.fieldValueText_empty,
+                                            )}
+                                        >
+                                            {city ?? "Не указан"}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div className={styles.infoItem}>
+                                    <span className={styles.fieldLabel}>
+                                        Регистрация
+                                    </span>
+                                    <div className={styles.fieldValue}>
+                                        <CalendarIcon
+                                            className={styles.metaIcon}
+                                        />
+                                        <span className={styles.fieldValueText}>
+                                            {registeredAt}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div className={styles.cardDivider} />
+
+                            <div className={styles.aboutBlock}>
+                                <span className={styles.fieldLabel}>
+                                    О себе
+                                </span>
+                                <p
+                                    className={cn(
+                                        styles.aboutText,
+                                        !about && styles.aboutText_empty,
+                                    )}
+                                >
+                                    {about ??
+                                        "Пользователь пока ничего не указал о себе."}
+                                </p>
+                            </div>
+                        </div>
+                    </TabPanel>
+
+                    <TabPanel tabId="restrictions" className={styles.tabPanel}>
+                        <AdminUserRestrictionsTab
+                            key={userId ?? "none"}
+                            items={restrictionItems}
+                            canManage={canManageRestrictions}
+                            isLoading={isLoadingRestrictions}
+                            loadError={restrictionsLoadError}
+                            actionError={visibleActionError}
+                            submittingType={submittingType}
+                            revokingId={revokingId}
+                            formatDate={formatDateRu}
+                            onRetry={handleRetryRestrictions}
+                            onApply={handleApplyRestriction}
+                            onRevoke={handleRevokeRestriction}
+                        />
+                    </TabPanel>
                 </div>
-            </div>
+            </TabProvider>
 
             <div className={styles.footer}>
                 <DialogDismiss className={styles.footerCloseButton}>

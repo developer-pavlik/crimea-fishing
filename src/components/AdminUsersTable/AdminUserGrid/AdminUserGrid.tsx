@@ -17,7 +17,7 @@ import styles from './AdminUserGrid.module.scss';
 
 export type { AdminUserGridItem, AdminUserRole } from '@/types/admin-users';
 
-export type AdminUserAction = 'profile' | 'changeRole' | 'block';
+export type AdminUserAction = 'profile' | 'changeRole' | 'restrictions';
 
 export interface AdminUserGridProps {
     users: AdminUserGridItem[];
@@ -275,9 +275,9 @@ export default function AdminUserGrid({
                                                             styles.menuItem,
                                                             styles.menuItem_danger,
                                                         )}
-                                                        onClick={() => onAction?.('block', user)}
+                                                        onClick={() => onAction?.('restrictions', user)}
                                                     >
-                                                        Заблокировать
+                                                        Ограничения доступа
                                                     </MenuItem>
                                                 </Menu>
                                             </MenuProvider>

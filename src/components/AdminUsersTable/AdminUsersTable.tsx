@@ -15,7 +15,9 @@ import {
     type AdminUsersRoleFilter,
     type AdminUsersSort,
 } from '@/types/admin-users';
-import AdminUserCard from '@/components/AdminUserCard/AdminUserCard';
+import AdminUserCard, {
+    type AdminUserCardTab,
+} from '@/components/AdminUserCard/AdminUserCard';
 import AdminUserGrid, {
     type AdminUserAction,
 } from './AdminUserGrid/AdminUserGrid';
@@ -133,6 +135,8 @@ export default function AdminUsersTable({
     const [selectedUser, setSelectedUser] = useState<AdminUserGridItem | null>(
         null,
     );
+    const [selectedUserTab, setSelectedUserTab] =
+        useState<AdminUserCardTab>('general');
 
     const mountedRef = useRef(false);
     const loadingMoreRef = useRef(false);
@@ -502,9 +506,18 @@ export default function AdminUsersTable({
         );
     }, [fetchPage, nextCursor, restriction, role, searchInput, sort]);
 
+    const handleRowClick = useCallback((user: AdminUserGridItem) => {
+        setSelectedUserTab('general');
+        setSelectedUser(user);
+    }, []);
+
     const handleUserAction = useCallback(
         (action: AdminUserAction, user: AdminUserGridItem) => {
             if (action === 'profile') {
+                setSelectedUserTab('general');
+                setSelectedUser(user);
+            } else if (action === 'restrictions') {
+                setSelectedUserTab('restrictions');
                 setSelectedUser(user);
             }
         },
@@ -514,6 +527,15 @@ export default function AdminUsersTable({
     const handleCloseUserCard = useCallback(() => {
         setSelectedUser(null);
     }, []);
+
+    const handleRestrictionsChange = useCallback(() => {
+        if (
+            appliedQueryRef.current.restriction !==
+            DEFAULT_ADMIN_USERS_RESTRICTION
+        ) {
+            void fetchPage(appliedQueryRef.current, null, false);
+        }
+    }, [fetchPage]);
 
     return (
         <div className={styles.tableWrapper}>
@@ -537,13 +559,15 @@ export default function AdminUsersTable({
                 error={error}
                 onLoadMore={handleLoadMore}
                 onRetry={handleRetry}
-                onRowClick={setSelectedUser}
+                onRowClick={handleRowClick}
                 onAction={handleUserAction}
             />
             <AdminUserCard
                 open={selectedUser !== null}
                 onClose={handleCloseUserCard}
                 user={selectedUser}
+                initialTab={selectedUserTab}
+                onRestrictionsChange={handleRestrictionsChange}
             />
         </div>
     );
