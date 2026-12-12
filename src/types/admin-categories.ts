@@ -165,6 +165,109 @@ const EXTERNAL_HREF_PATTERN =
     /\b(?:xlink:)?href\s*=\s*["']\s*(?:https?:)?\/\//i;
 const CSS_IMPORT_OR_EXPRESSION_PATTERN = /@import|expression\s*\(|url\s*\(\s*["']?\s*(?:https?:|javascript:)/i;
 
+const SVG_COLOR_PROPERTY_NAMES =
+    "fill|stroke|color|stop-color|flood-color|lighting-color";
+const PRESERVED_SVG_COLOR_KEYWORD_PATTERN =
+    /^(?:none|transparent|inherit|currentcolor|context-fill|context-stroke|initial|unset|revert|revert-layer)$/i;
+const SVG_CSS_COLOR_DECLARATION_PATTERN = new RegExp(
+    `(^|[;{\\s])(${SVG_COLOR_PROPERTY_NAMES})(\\s*:\\s*)([^;{}]+?)(?=\\s*(?:;|}|$))`,
+    "gi",
+);
+const SVG_ATTR_COLOR_PATTERN = new RegExp(
+    `(\\s)(${SVG_COLOR_PROPERTY_NAMES})(\\s*=\\s*)(["'])([\\s\\S]*?)\\4`,
+    "gi",
+);
+
+function replaceSvgColorValue(rawValue: string): string {
+    const trimmed = rawValue.trim();
+    if (!trimmed) {
+        return rawValue;
+    }
+
+    const importantMatch = /\s*!important\s*$/i.exec(trimmed);
+    const importantSuffix = importantMatch ? " !important" : "";
+    const valueWithoutImportant = importantMatch
+        ? trimmed.slice(0, importantMatch.index).trim()
+        : trimmed;
+
+    if (
+        !valueWithoutImportant ||
+        PRESERVED_SVG_COLOR_KEYWORD_PATTERN.test(valueWithoutImportant)
+    ) {
+        return rawValue;
+    }
+
+    const urlMatch = /^(url\s*\([^)]*\))(.*)$/i.exec(valueWithoutImportant);
+    if (urlMatch) {
+        const [, urlPart, rest] = urlMatch;
+        const trimmedRest = rest.trim();
+        if (!trimmedRest || PRESERVED_SVG_COLOR_KEYWORD_PATTERN.test(trimmedRest)) {
+            return rawValue;
+        }
+        return `${urlPart} currentColor${importantSuffix}`;
+    }
+
+    return `currentColor${importantSuffix}`;
+}
+
+function decolorizeCssDeclarations(cssText: string): string {
+    return cssText.replace(
+        SVG_CSS_COLOR_DECLARATION_PATTERN,
+        (
+            _match,
+            prefix: string,
+            property: string,
+            separator: string,
+            value: string,
+        ) => `${prefix}${property}${separator}${replaceSvgColorValue(value)}`,
+    );
+}
+
+export function decolorizeCategorySvg(svg: string): string {
+    let result = svg.replace(
+        /(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,
+        (_match, openTag: string, cssContent: string, closeTag: string) =>
+            `${openTag}${decolorizeCssDeclarations(cssContent)}${closeTag}`,
+    );
+
+    result = result.replace(/<[a-zA-Z][^>]*>/g, (tag) => {
+        const withDecolorizedStyle = tag.replace(
+            /(\sstyle\s*=\s*)(["'])([\s\S]*?)\2/gi,
+            (_match, prefix: string, quote: string, styleContent: string) =>
+                `${prefix}${quote}${decolorizeCssDeclarations(styleContent)}${quote}`,
+        );
+
+        return withDecolorizedStyle.replace(
+            SVG_ATTR_COLOR_PATTERN,
+            (
+                _match,
+                leadingSpace: string,
+                attrName: string,
+                equalsPart: string,
+                quote: string,
+                value: string,
+            ) =>
+                `${leadingSpace}${attrName}${equalsPart}${quote}${replaceSvgColorValue(value)}${quote}`,
+        );
+    });
+
+    result = result.replace(/^<svg\b[^>]*>/i, (svgOpenTag) => {
+        const hasRootFillAttr = /\sfill\s*=/i.test(svgOpenTag);
+        const styleMatch = /\sstyle\s*=\s*(["'])([\s\S]*?)\1/i.exec(svgOpenTag);
+        const hasRootFillStyle = Boolean(
+            styleMatch && /(?:^|;|\s)fill\s*:/i.test(styleMatch[2]),
+        );
+
+        if (hasRootFillAttr || hasRootFillStyle) {
+            return svgOpenTag;
+        }
+
+        return svgOpenTag.replace(/^<svg\b/i, '<svg fill="currentColor"');
+    });
+
+    return result;
+}
+
 export function sanitizeCategorySvg(
     value: unknown,
 ): { ok: true; value: string | null } | { ok: false; error: string } {
@@ -278,7 +381,7 @@ export function validateAdminCategoryPayload(input: {
         data: {
             name: nameResult.value,
             slug: slugResult.value,
-            icon: iconResult.value,
+            icon: iconResult.value ? decolorizeCategorySvg(iconResult.value) : null,
             description: descriptionResult.value,
         },
     };

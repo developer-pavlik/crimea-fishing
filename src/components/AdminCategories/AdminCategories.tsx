@@ -19,6 +19,7 @@ import {
     CATEGORY_ICON_MAX_BYTES,
     CATEGORY_NAME_MAX_LENGTH,
     CATEGORY_SLUG_MAX_LENGTH,
+    decolorizeCategorySvg,
     sanitizeCategorySvg,
     transliterateToSlug,
     validateAdminCategoryPayload,
@@ -314,8 +315,12 @@ export default function AdminCategories({
                 return;
             }
 
+            const decolorizedIcon = sanitized.value
+                ? decolorizeCategorySvg(sanitized.value)
+                : null;
+
             setFieldErrors((prev) => ({ ...prev, icon: undefined }));
-            setForm((prev) => ({ ...prev, icon: sanitized.value }));
+            setForm((prev) => ({ ...prev, icon: decolorizedIcon }));
         } catch {
             setFieldErrors((prev) => ({
                 ...prev,
