@@ -1,28 +1,48 @@
 import styles from "./AdBanners.module.scss";
-import BannerSlider from "../BannerSlider/BannerSlider";
+import BannerSlider, { type BannerSlideItem } from "../BannerSlider/BannerSlider";
+import { getActiveHomepageBanners } from "@/lib/banners";
 
-const featuredBanners = [
-    { src: '/banners/1.jpg', alt: 'Рекламный баннер 1' },
-    { src: '/banners/2.jpg', alt: 'Рекламный баннер 2' },
-    { src: '/banners/3.jpg', alt: 'Рекламный баннер 3' },
-];
+export default async function AdBanners() {
+    let largeSlides: BannerSlideItem[] = [];
+    let smallSlides: BannerSlideItem[] = [];
 
-const productBanners = [
-    { src: '/banners/products/p1.jpg', alt: 'Товарный баннер 1' },
-    { src: '/banners/products/p2.jpg', alt: 'Товарный баннер 2' },
-    { src: '/banners/products/p3.jpg', alt: 'Товарный баннер 3' },
-];
+    try {
+        const { large, small } = await getActiveHomepageBanners();
+        largeSlides = large.map((item) => ({
+            id: item.id,
+            src: item.imageUrl,
+            alt: item.alt,
+            href: item.href,
+            openInNewTab: item.openInNewTab,
+        }));
+        smallSlides = small.map((item) => ({
+            id: item.id,
+            src: item.imageUrl,
+            alt: item.alt,
+            href: item.href,
+            openInNewTab: item.openInNewTab,
+        }));
+    } catch (error) {
+        console.error("Failed to load homepage banners", error);
+    }
 
-const AdBanners = () => (
-    <section className={styles.adBanners} aria-label="Рекламные баннеры">
-        <article className={styles.featuredBanner}>
-            <BannerSlider banners={featuredBanners} />
-        </article>
+    return (
+        <section className={styles.adBanners} aria-label="Рекламные баннеры">
+            <article className={styles.featuredBanner}>
+                {largeSlides.length > 0 ? (
+                    <BannerSlider banners={largeSlides} />
+                ) : (
+                    <div className={styles.placeholder} aria-hidden="true" />
+                )}
+            </article>
 
-        <article className={styles.secondaryBanner}>
-            <BannerSlider banners={productBanners} sizes="30vw" />
-        </article>
-    </section>
-);
-
-export default AdBanners;
+            <article className={styles.secondaryBanner}>
+                {smallSlides.length > 0 ? (
+                    <BannerSlider banners={smallSlides} sizes="30vw" />
+                ) : (
+                    <div className={styles.placeholder} aria-hidden="true" />
+                )}
+            </article>
+        </section>
+    );
+}

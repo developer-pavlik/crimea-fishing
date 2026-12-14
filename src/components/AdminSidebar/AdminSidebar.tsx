@@ -42,7 +42,8 @@ const navItems: Array<{
     {
         label: 'Баннеры',
         href: '/adminka/banners',
-        icon: <ImgIcon />
+        icon: <ImgIcon />,
+        allowedRoles: ['admin', 'superadmin'],
     },
 ];
 
