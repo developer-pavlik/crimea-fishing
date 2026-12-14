@@ -1,8 +1,10 @@
 import {
   bigint,
+  boolean,
   check,
   foreignKey,
   index,
+  integer,
   jsonb,
   pgEnum,
   pgTable,
@@ -30,6 +32,8 @@ export const userRestrictionType = pgEnum("user_restriction_type", [
   "post_comments",
   "create_products",
 ]);
+
+export const bannerSlot = pgEnum("banner_slot", ["large", "small"]);
 
 export const users = pgTable(
   "users",
@@ -202,6 +206,52 @@ export const userRestrictions = pgTable(
     check(
       "user_restrictions_revoked_after_created_chk",
       sql`${table.revokedAt} is null OR ${table.revokedAt} >= ${table.createdAt}`,
+    ),
+  ],
+);
+
+export const banners = pgTable(
+  "banners",
+  {
+    id: uuid("id").defaultRandom().primaryKey().notNull(),
+    slot: bannerSlot("slot").notNull(),
+    imageUrl: text("image_url").notNull(),
+    alt: varchar("alt", { length: 255 }).notNull(),
+    href: text("href"),
+    openInNewTab: boolean("open_in_new_tab").default(false).notNull(),
+    isActive: boolean("is_active").default(true).notNull(),
+    position: integer("position").default(0).notNull(),
+    startsAt: timestamp("starts_at", { withTimezone: true, mode: "date" }),
+    endsAt: timestamp("ends_at", { withTimezone: true, mode: "date" }),
+    createdBy: uuid("created_by"),
+    createdAt: timestamp("created_at", { withTimezone: true, mode: "date" })
+      .defaultNow()
+      .notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "fk_banner_created_by",
+      columns: [table.createdBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    index("banners_slot_position_idx").on(
+      table.slot,
+      table.position,
+      table.createdAt,
+    ),
+    index("banners_active_slot_position_idx")
+      .on(table.slot, table.position, table.startsAt, table.endsAt)
+      .where(sql`${table.isActive} = true`),
+    check(
+      "banners_position_nonnegative_chk",
+      sql`${table.position} >= 0`,
+    ),
+    check(
+      "banners_schedule_order_chk",
+      sql`${table.startsAt} is null OR ${table.endsAt} is null OR ${table.endsAt} >= ${table.startsAt}`,
     ),
   ],
 );
