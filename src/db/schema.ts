@@ -35,6 +35,12 @@ export const userRestrictionType = pgEnum("user_restriction_type", [
 
 export const bannerSlot = pgEnum("banner_slot", ["large", "small"]);
 
+export const productModerationStatus = pgEnum("product_moderation_status", [
+  "pending",
+  "approved",
+  "rejected",
+]);
+
 export const users = pgTable(
   "users",
   {
@@ -89,6 +95,13 @@ export const products = pgTable(
       .notNull(),
     seller: uuid("seller").notNull(),
     categoryId: uuid("category_id"),
+    moderationStatus: productModerationStatus("moderation_status")
+      .default("approved")
+      .notNull(),
+    moderatedBy: uuid("moderated_by"),
+    moderatedAt: timestamp("moderated_at", { withTimezone: true, mode: "date" }),
+    moderationReason: text("moderation_reason"),
+    publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow(),
   },
@@ -103,10 +116,29 @@ export const products = pgTable(
       columns: [table.categoryId],
       foreignColumns: [categories.id],
     }).onDelete("set null"),
+    foreignKey({
+      name: "fk_product_moderated_by",
+      columns: [table.moderatedBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
     index("products_category_id_idx").on(table.categoryId),
     index("products_created_at_id_idx").on(
       sql`coalesce(${table.createdAt}, '1970-01-01 00:00:00+00'::timestamptz)`,
       table.id.desc(),
+    ),
+    index("products_approved_published_at_id_idx")
+      .on(
+        sql`coalesce(${table.publishedAt}, '1970-01-01 00:00:00+00'::timestamptz) DESC`,
+        table.id.desc(),
+      )
+      .where(sql`${table.moderationStatus} = 'approved'`),
+    index("products_pending_moderation_idx")
+      .on(table.createdAt, table.id)
+      .where(sql`${table.moderationStatus} = 'pending'`),
+    index("products_seller_moderation_status_idx").on(
+      table.seller,
+      table.moderationStatus,
+      table.createdAt.desc(),
     ),
     index("products_search_fts_idx").using(
       "gin",
@@ -253,5 +285,28 @@ export const banners = pgTable(
       "banners_schedule_order_chk",
       sql`${table.startsAt} is null OR ${table.endsAt} is null OR ${table.endsAt} >= ${table.startsAt}`,
     ),
+  ],
+);
+
+export const appSettings = pgTable(
+  "app_settings",
+  {
+    id: integer("id").default(1).primaryKey().notNull(),
+    productModerationEnabled: boolean("product_moderation_enabled")
+      .default(false)
+      .notNull(),
+    remoderateOnEdit: boolean("remoderate_on_edit").default(false).notNull(),
+    updatedBy: uuid("updated_by"),
+    updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    foreignKey({
+      name: "fk_app_settings_updated_by",
+      columns: [table.updatedBy],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
+    check("app_settings_singleton_chk", sql`${table.id} = 1`),
   ],
 );
