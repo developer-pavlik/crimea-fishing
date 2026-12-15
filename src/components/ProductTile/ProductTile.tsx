@@ -21,7 +21,13 @@ import NextIcon from '../../../public/icons/next.svg';
 import FreeIcon from '../../../public/icons/free.svg';
 import { formatPrice } from '@/lib/formatPrice';
 import type { ProductCondition } from '@/types/product-form';
+import type { ProductModerationStatus } from '@/types/product-moderation';
 import ProductConditionLabel from '../ProductConditionLabel/ProductConditionLabel';
+
+const MODERATION_BADGE_LABELS: Record<Exclude<ProductModerationStatus, "approved">, string> = {
+    pending: "На модерации",
+    rejected: "Отклонено",
+};
 
 export interface ProductTileProps {
     id: string;
@@ -30,6 +36,7 @@ export interface ProductTileProps {
     price: number;
     condition: ProductCondition;
     imagesUrl: string[];
+    moderationStatus?: ProductModerationStatus;
     className?: string;
 }
 
@@ -40,6 +47,7 @@ const ProductTile = ({
     price,
     condition,
     imagesUrl,
+    moderationStatus,
     className,
     isAuthenticated,
 }: ProductTileProps & { isAuthenticated: boolean }) => {
@@ -103,6 +111,18 @@ const ProductTile = ({
                     )}
                 </div>
                 <div className={styles.content}>
+                    {moderationStatus && moderationStatus !== "approved" && (
+                        <span
+                            className={cn(
+                                styles.moderationBadge,
+                                moderationStatus === "pending"
+                                    ? styles.moderationBadgePending
+                                    : styles.moderationBadgeRejected,
+                            )}
+                        >
+                            {MODERATION_BADGE_LABELS[moderationStatus]}
+                        </span>
+                    )}
                     <h3 className={styles.title}>{title}</h3>
                     {price === 0 ? (
                         <FreeIcon className={styles.freeIcon} aria-label="Бесплатно" role="img" />
@@ -113,7 +133,7 @@ const ProductTile = ({
             </Link>
             <ProductConditionLabel className={styles.conditionLabel} condition={condition} />
             <ProductTileMenu />
-            {isAuthenticated && (
+            {isAuthenticated && (!moderationStatus || moderationStatus === "approved") && (
                 <ProductFavoriteButton
                     productId={id}
                     isFavorite={favorite}

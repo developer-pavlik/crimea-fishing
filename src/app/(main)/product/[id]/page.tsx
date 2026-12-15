@@ -64,6 +64,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
             isAuthenticated={Boolean(session)}
             isOwner={product.isOwner}
             canManage={product.canManage}
+            moderationStatus={product.moderationStatus}
+            moderationReason={product.moderationReason}
             author={product.author}
         />
     );

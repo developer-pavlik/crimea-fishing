@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { categories, favorites, products, users } from "@/db/schema";
 import type { ProductPage } from "@/types/product-catalog";
 import type { ProductCondition } from "@/types/product-form";
+import type { ProductModerationStatus } from "@/types/product-moderation";
 
 export const PRODUCTS_PER_PAGE = 20;
 const PRODUCT_MANAGER_ROLES = new Set(["moderator", "admin", "superadmin"]);
@@ -63,6 +64,8 @@ export interface ProductDetails {
     isFavorite: boolean;
     isOwner: boolean;
     canManage: boolean;
+    moderationStatus: ProductModerationStatus;
+    moderationReason: string | null;
     author: {
         id: string;
         name: string;
@@ -120,6 +123,8 @@ export async function getProductById(
                 description: products.description,
                 specifications: products.specifications,
                 deliveryMethods: products.deliveryMethods,
+                moderationStatus: products.moderationStatus,
+                moderationReason: products.moderationReason,
                 isFavorite: favoriteExpression,
                 sellerId: products.seller,
                 sellerName: users.username,
@@ -133,6 +138,14 @@ export async function getProductById(
             .limit(1);
 
         if (!row) {
+            return null;
+        }
+
+        const isOwner = userId === row.sellerId;
+        const canManage =
+            isOwner || PRODUCT_MANAGER_ROLES.has(viewer?.role ?? "user");
+
+        if (row.moderationStatus !== "approved" && !canManage) {
             return null;
         }
 
@@ -152,10 +165,10 @@ export async function getProductById(
                 carrier: row.deliveryMethods?.carrier === true,
             },
             isFavorite: row.isFavorite,
-            isOwner: userId === row.sellerId,
-            canManage:
-                userId === row.sellerId ||
-                PRODUCT_MANAGER_ROLES.has(viewer?.role ?? "user"),
+            isOwner,
+            canManage,
+            moderationStatus: row.moderationStatus,
+            moderationReason: canManage ? row.moderationReason : null,
             author: {
                 id: row.sellerId,
                 name: row.sellerName ?? "Пользователь",
@@ -174,6 +187,7 @@ interface ProductPageFilters {
     category?: ProductCategory;
     sellerId?: string;
     favoritedBy?: string;
+    includeUnapproved?: boolean;
 }
 
 interface ProductPageOptions extends ProductPageFilters {
@@ -253,10 +267,14 @@ export async function getProductPage({
     category,
     sellerId,
     favoritedBy,
+    includeUnapproved = false,
 }: ProductPageOptions): Promise<ProductPage> {
     const cursor = cursorValue === null ? null : decodeCursor(cursorValue);
-    const normalizedCreatedAt = sql<Date>`coalesce(
-        ${products.createdAt},
+    const sortTimestampColumn = includeUnapproved
+        ? products.createdAt
+        : products.publishedAt;
+    const normalizedSortDate = sql<Date>`coalesce(
+        ${sortTimestampColumn},
         '1970-01-01 00:00:00+00'::timestamptz
     )`;
     const cursorDate = cursor
@@ -265,9 +283,9 @@ export async function getProductPage({
     const cursorCondition =
         cursor && cursorDate
             ? or(
-                  lt(normalizedCreatedAt, cursorDate),
+                  lt(normalizedSortDate, cursorDate),
                   and(
-                      eq(normalizedCreatedAt, cursorDate),
+                      eq(normalizedSortDate, cursorDate),
                       lt(products.id, cursor.id),
                   ),
               )
@@ -280,6 +298,9 @@ export async function getProductPage({
                 and ${favorites.productId} = ${products.id}
           )`
         : sql<boolean>`false`;
+    const moderationCondition = includeUnapproved
+        ? undefined
+        : eq(products.moderationStatus, "approved");
     const categoryCondition =
         category === "free"
             ? eq(products.price, 0)
@@ -298,6 +319,7 @@ export async function getProductPage({
           )`
         : undefined;
     const whereCondition = and(
+        moderationCondition,
         cursorCondition,
         categoryCondition,
         sellerCondition,
@@ -311,15 +333,16 @@ export async function getProductPage({
             price: products.price,
             condition: products.condition,
             imagesUrl: products.imagesUrl,
+            moderationStatus: products.moderationStatus,
             cursorCreatedAt: sql<string>`to_char(
-                ${normalizedCreatedAt} at time zone 'UTC',
+                ${normalizedSortDate} at time zone 'UTC',
                 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
             )`,
             isFavorite: favoriteExpression,
         })
         .from(products)
         .where(whereCondition)
-        .orderBy(desc(normalizedCreatedAt), desc(products.id))
+        .orderBy(desc(normalizedSortDate), desc(products.id))
         .limit(PRODUCTS_PER_PAGE + 1)
         .catch((cause: unknown) => {
             throw new ProductQueryError(cause);
@@ -330,14 +353,25 @@ export async function getProductPage({
     const lastRow = pageRows.at(-1);
 
     return {
-        items: pageRows.map(({ id, title, price, condition, imagesUrl, isFavorite }) => ({
-            id,
-            title,
-            price,
-            condition,
-            imagesUrl,
-            isFavorite,
-        })),
+        items: pageRows.map(
+            ({
+                id,
+                title,
+                price,
+                condition,
+                imagesUrl,
+                isFavorite,
+                moderationStatus,
+            }) => ({
+                id,
+                title,
+                price,
+                condition,
+                imagesUrl,
+                isFavorite,
+                ...(includeUnapproved ? { moderationStatus } : {}),
+            }),
+        ),
         hasMore,
         nextCursor:
             hasMore && lastRow

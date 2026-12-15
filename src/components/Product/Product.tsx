@@ -12,6 +12,8 @@ import ProductSlider from '@/components/ProductSlider/ProductSlider'
 import ProductFavoritesButton from '@/components/ProductFavoriteButton/ProductFavoriteButton'
 import ProductConditionLabel from '@/components/ProductConditionLabel/ProductConditionLabel'
 import type { ProductCondition } from '@/types/product-form'
+import type { ProductModerationStatus } from '@/types/product-moderation'
+import cn from 'clsx'
 
 import DeleteIcon from '../../../public/icons/delete.svg';
 import EditIcon from '../../../public/icons/edit.svg';
@@ -38,6 +40,8 @@ export interface ProductProps {
     isAuthenticated: boolean;
     isOwner: boolean;
     canManage: boolean;
+    moderationStatus: ProductModerationStatus;
+    moderationReason?: string | null;
     author:  {
         id: string;
         name: string;
@@ -46,7 +50,7 @@ export interface ProductProps {
     };
 }
 
-const Product: React.FC<ProductProps> = ({ id, title, price, condition, category, description, specifications, deliveryMethods, author, imagesUrl, inFavorites, isAuthenticated, isOwner, canManage }) => {
+const Product: React.FC<ProductProps> = ({ id, title, price, condition, category, description, specifications, deliveryMethods, author, imagesUrl, inFavorites, isAuthenticated, isOwner, canManage, moderationStatus, moderationReason }) => {
     const router = useRouter();
     const [isDeletePopupOpen, setIsDeletePopupOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -97,9 +101,44 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                             </Button>
                         )}
                     </div>
+                    {moderationStatus !== "approved" && (
+                        <div
+                            className={cn(
+                                styles.moderationBanner,
+                                moderationStatus === "pending"
+                                    ? styles.moderationBannerPending
+                                    : styles.moderationBannerRejected,
+                            )}
+                            role="status"
+                        >
+                            <div className={styles.moderationBannerTitle}>
+                                {moderationStatus === "pending"
+                                    ? "Объявление на модерации"
+                                    : "Объявление отклонено"}
+                            </div>
+                            <p className={styles.moderationBannerText}>
+                                {moderationStatus === "pending"
+                                    ? "Сейчас оно видно только вам и модераторам. После проверки объявление появится в каталоге."
+                                    : "Объявление скрыто из каталога. Отредактируйте его, чтобы отправить на повторную проверку."}
+                            </p>
+                            {moderationStatus === "rejected" && moderationReason && (
+                                <p className={styles.moderationBannerReason}>
+                                    Причина: {moderationReason}
+                                </p>
+                            )}
+                            {moderationStatus === "rejected" && isOwner && (
+                                <Link
+                                    href={`/product/${id}/edit`}
+                                    className={styles.moderationBannerLink}
+                                >
+                                    Исправить объявление
+                                </Link>
+                            )}
+                        </div>
+                    )}
                     <div className={styles.titleWrapper}> 
                         <h1 className={styles.title}>{title}</h1>
-                        {isAuthenticated && (
+                        {isAuthenticated && (moderationStatus === "approved" || inFavorites) && (
                             <ProductFavoritesButton
                                 productId={id}
                                 isFavorite={inFavorites}

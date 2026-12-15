@@ -51,7 +51,14 @@ export async function setFavorite(
   const [product] = await db
     .select({ id: products.id })
     .from(products)
-    .where(eq(products.id, productId))
+    .where(
+      isFavorite
+        ? and(
+            eq(products.id, productId),
+            eq(products.moderationStatus, "approved"),
+          )
+        : eq(products.id, productId),
+    )
     .limit(1);
 
   if (!product) {

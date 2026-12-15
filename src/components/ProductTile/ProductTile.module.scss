@@ -136,3 +136,24 @@
     z-index: 1;
     pointer-events: none;
 }
+
+.moderationBadge {
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.2;
+}
+
+.moderationBadgePending {
+    background-color: #fff4db;
+    color: #9a5b00;
+}
+
+.moderationBadgeRejected {
+    background-color: #fde8e8;
+    color: #b42318;
+}

@@ -87,6 +87,51 @@
     overflow: hidden;
 }
 
+.moderationBanner {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    font-size: 14px;
+    line-height: 1.45;
+}
+
+.moderationBannerPending {
+    background-color: #fff8e6;
+    border-color: #f3d285;
+    color: #7a4700;
+}
+
+.moderationBannerRejected {
+    background-color: #fef2f2;
+    border-color: #f5b5b5;
+    color: #912018;
+}
+
+.moderationBannerTitle {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.moderationBannerText,
+.moderationBannerReason {
+    margin: 0;
+}
+
+.moderationBannerReason {
+    font-weight: 500;
+}
+
+.moderationBannerLink {
+    align-self: flex-start;
+    margin-top: 2px;
+    font-weight: 600;
+    color: inherit;
+    text-decoration: underline;
+}
+
 .description,
 .specifications {
     font-size: 16px;

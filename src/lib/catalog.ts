@@ -112,8 +112,8 @@ export async function getCatalogProductPage({
 }: CatalogPageOptions): Promise<ProductPage> {
     const cursor =
         cursorValue === null ? null : decodeCursor(cursorValue, sort);
-    const normalizedCreatedAt = sql<Date>`coalesce(
-        ${products.createdAt},
+    const normalizedPublishedAt = sql<Date>`coalesce(
+        ${products.publishedAt},
         '1970-01-01 00:00:00+00'::timestamptz
     )`;
     const favoriteExpression = viewerId
@@ -130,14 +130,14 @@ export async function getCatalogProductPage({
 
     if (sort === "date") {
         orderBy = [
-            sql`${normalizedCreatedAt} desc`,
+            sql`${normalizedPublishedAt} desc`,
             sql`${products.id} desc`,
         ];
         if (cursor?.createdAt) {
             const cursorDate = sql`(${cursor.createdAt})::timestamptz`;
             cursorCondition = sql`(
-                ${normalizedCreatedAt} < ${cursorDate}
-                OR (${normalizedCreatedAt} = ${cursorDate} AND ${products.id} < ${cursor.id})
+                ${normalizedPublishedAt} < ${cursorDate}
+                OR (${normalizedPublishedAt} = ${cursorDate} AND ${products.id} < ${cursor.id})
             )`;
         }
     } else {
@@ -163,7 +163,7 @@ export async function getCatalogProductPage({
                 condition: products.condition,
                 imagesUrl: products.imagesUrl,
                 cursorCreatedAt: sql<string>`to_char(
-                    ${normalizedCreatedAt} at time zone 'UTC',
+                    ${normalizedPublishedAt} at time zone 'UTC',
                     'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
                 )`,
                 isFavorite: favoriteExpression,
@@ -171,6 +171,7 @@ export async function getCatalogProductPage({
             .from(products)
             .where(
                 and(
+                    eq(products.moderationStatus, "approved"),
                     eq(products.categoryId, categoryId),
                     buildProductFiltersCondition(filters),
                     cursorCondition,

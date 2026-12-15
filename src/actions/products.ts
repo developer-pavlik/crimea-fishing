@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { products, sessions, users } from "@/db/schema";
 import { getAccessSession } from "@/lib/auth";
+import { canBypassProductModeration, getModerationSettings } from "@/lib/moderation";
 import type { ProductCondition } from "@/types/product-form";
+import type { ProductModerationStatus } from "@/types/product-moderation";
 
 const MAX_IMAGES = 20;
 const MAX_DESCRIPTION_LENGTH = 10_000;
@@ -127,14 +129,36 @@ export async function createProduct(data: ProductMutationData): Promise<ProductM
   if (!session) return { success: false, error: "unauthorized" };
 
   try {
+    const [[author], settings] = await Promise.all([
+      db
+        .select({ role: users.role })
+        .from(users)
+        .where(eq(users.id, session.userId))
+        .limit(1),
+      getModerationSettings(),
+    ]);
+
+    const requiresModeration =
+      settings.productModerationEnabled &&
+      !canBypassProductModeration(author?.role);
+    const now = new Date();
+
     const [product] = await db
       .insert(products)
-      .values({ ...normalized, seller: session.userId })
+      .values({
+        ...normalized,
+        seller: session.userId,
+        moderationStatus: requiresModeration ? "pending" : "approved",
+        publishedAt: requiresModeration ? null : now,
+      })
       .returning({ id: products.id });
 
     if (!product) return { success: false, error: "server_error" };
     revalidatePath("/");
+    revalidatePath("/profile");
     revalidatePath("/products/new");
+    revalidatePath("/products/used");
+    revalidatePath("/products/free");
     revalidatePath(`/product/${product.id}`);
     return { success: true, id: product.id };
   } catch (error) {
@@ -170,6 +194,8 @@ export async function deleteProduct(productId: unknown): Promise<
     if (!product) return { success: false, error: "not_found" };
 
     revalidatePath("/");
+    revalidatePath("/profile");
+    revalidatePath("/profile/favorites");
     revalidatePath(`/product/${product.id}`);
     return { success: true, id: product.id };
   } catch (error) {
@@ -193,14 +219,74 @@ export async function updateProduct(
   if (!session) return { success: false, error: "unauthorized" };
 
   try {
+    const [[existingProduct], [author], settings] = await Promise.all([
+      db
+        .select({
+          id: products.id,
+          moderationStatus: products.moderationStatus,
+        })
+        .from(products)
+        .where(and(eq(products.id, productId), eq(products.seller, session.userId)))
+        .limit(1),
+      db
+        .select({ role: users.role })
+        .from(users)
+        .where(eq(users.id, session.userId))
+        .limit(1),
+      getModerationSettings(),
+    ]);
+
+    if (!existingProduct) return { success: false, error: "not_found" };
+
+    const now = new Date();
+    const requiresModeration =
+      settings.productModerationEnabled &&
+      !canBypassProductModeration(author?.role);
+
+    const moderationPatch: Partial<{
+      moderationStatus: ProductModerationStatus;
+      moderatedBy: string | null;
+      moderatedAt: Date | null;
+      moderationReason: string | null;
+      publishedAt: Date | null;
+    }> = {};
+
+    if (existingProduct.moderationStatus === "rejected") {
+      moderationPatch.moderatedBy = null;
+      moderationPatch.moderatedAt = null;
+      moderationPatch.moderationReason = null;
+      if (requiresModeration) {
+        moderationPatch.moderationStatus = "pending";
+        moderationPatch.publishedAt = null;
+      } else {
+        moderationPatch.moderationStatus = "approved";
+        moderationPatch.publishedAt = now;
+      }
+    } else if (existingProduct.moderationStatus === "pending") {
+      if (!requiresModeration) {
+        moderationPatch.moderationStatus = "approved";
+        moderationPatch.moderatedBy = null;
+        moderationPatch.moderatedAt = null;
+        moderationPatch.moderationReason = null;
+        moderationPatch.publishedAt = now;
+      }
+    } else if (requiresModeration && settings.remoderateOnEdit) {
+      moderationPatch.moderationStatus = "pending";
+      moderationPatch.moderatedBy = null;
+      moderationPatch.moderatedAt = null;
+      moderationPatch.moderationReason = null;
+      moderationPatch.publishedAt = null;
+    }
+
     const [product] = await db
       .update(products)
-      .set({ ...normalized, updatedAt: new Date() })
+      .set({ ...normalized, ...moderationPatch, updatedAt: now })
       .where(and(eq(products.id, productId), eq(products.seller, session.userId)))
       .returning({ id: products.id });
 
     if (!product) return { success: false, error: "not_found" };
     revalidatePath("/");
+    revalidatePath("/profile");
     revalidatePath(`/product/${product.id}`);
     revalidatePath(`/product/${product.id}/edit`);
     return { success: true, id: product.id };

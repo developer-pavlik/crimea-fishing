@@ -27,6 +27,7 @@ export default async function ProfilePage() {
   const result = await getInitialProductPage({
     viewerId: session.userId,
     sellerId: session.userId,
+    includeUnapproved: true,
   });
 
   return (

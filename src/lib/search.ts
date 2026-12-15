@@ -80,6 +80,7 @@ export async function countSearchProducts(
             .from(products)
             .where(
                 and(
+                    eq(products.moderationStatus, "approved"),
                     buildProductSearchCondition(query),
                     buildProductFiltersCondition(filters),
                 ),
@@ -188,8 +189,8 @@ export async function getSearchProductPage({
     const cursor =
         cursorValue === null ? null : decodeSearchCursor(cursorValue, sort);
     const lowered = query.toLowerCase();
-    const normalizedCreatedAt = sql<Date>`coalesce(
-        ${products.createdAt},
+    const normalizedPublishedAt = sql<Date>`coalesce(
+        ${products.publishedAt},
         '1970-01-01 00:00:00+00'::timestamptz
     )`;
     const rank = sql<string>`round((
@@ -213,7 +214,7 @@ export async function getSearchProductPage({
     if (sort === "relevance") {
         orderBy = [
             sql`${rank} desc`,
-            sql`${normalizedCreatedAt} desc`,
+            sql`${normalizedPublishedAt} desc`,
             sql`${products.id} desc`,
         ];
         if (cursor) {
@@ -221,8 +222,8 @@ export async function getSearchProductPage({
             const cursorDate = sql`(${cursor.createdAt})::timestamptz`;
             cursorCondition = sql`(
                 ${rank} < ${cursorRank}
-                OR (${rank} = ${cursorRank} AND ${normalizedCreatedAt} < ${cursorDate})
-                OR (${rank} = ${cursorRank} AND ${normalizedCreatedAt} = ${cursorDate}
+                OR (${rank} = ${cursorRank} AND ${normalizedPublishedAt} < ${cursorDate})
+                OR (${rank} = ${cursorRank} AND ${normalizedPublishedAt} = ${cursorDate}
                     AND ${products.id} < ${cursor.id})
             )`;
         }
@@ -250,7 +251,7 @@ export async function getSearchProductPage({
                 imagesUrl: products.imagesUrl,
                 rank: sql<string>`${rank}::text`,
                 cursorCreatedAt: sql<string>`to_char(
-                    ${normalizedCreatedAt} at time zone 'UTC',
+                    ${normalizedPublishedAt} at time zone 'UTC',
                     'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
                 )`,
                 isFavorite: favoriteExpression,
@@ -258,6 +259,7 @@ export async function getSearchProductPage({
             .from(products)
             .where(
                 and(
+                    eq(products.moderationStatus, "approved"),
                     buildProductSearchCondition(query),
                     buildProductFiltersCondition(filters),
                     cursorCondition,
@@ -335,8 +337,11 @@ export async function getSearchSuggestions(
                     (lower(${products.title}) LIKE ${prefix}) AS is_prefix,
                     word_similarity(${lowered}, lower(${products.title})) AS score
                 FROM ${products}
-                WHERE lower(${products.title}) LIKE ${contains}
-                    OR ${lowered} <% lower(${products.title})
+                WHERE ${products.moderationStatus} = 'approved'
+                    AND (
+                        lower(${products.title}) LIKE ${contains}
+                        OR ${lowered} <% lower(${products.title})
+                    )
                 ORDER BY lower(${products.title})
             ) t
             ORDER BY is_prefix DESC, score DESC, title ASC

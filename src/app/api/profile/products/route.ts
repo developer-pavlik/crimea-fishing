@@ -18,6 +18,7 @@ export async function GET(request: Request) {
             cursor,
             viewerId: session.userId,
             sellerId: session.userId,
+            includeUnapproved: true,
         });
         return Response.json(page);
     } catch (error) {
