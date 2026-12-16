@@ -10,6 +10,7 @@ import PopupConfirmDeleteProduct from '@/components/PopupConfirmDeleteProduct/Po
 import {
     DEFAULT_ADMIN_PRODUCTS_CATEGORY,
     DEFAULT_ADMIN_PRODUCTS_CONDITION,
+    DEFAULT_ADMIN_PRODUCTS_SELLER,
     DEFAULT_ADMIN_PRODUCTS_SORT,
     DEFAULT_ADMIN_PRODUCTS_STATUS,
     isAdminProductsConditionFilter,
@@ -49,6 +50,7 @@ const STATUS_TABS: Array<{
 interface QueryState {
     search: string;
     status: AdminProductsStatusFilter;
+    seller: string;
     category: string;
     condition: AdminProductsConditionFilter;
     sort: AdminProductsSort;
@@ -154,6 +156,7 @@ export default function AdminProductsTable({
     const [status, setStatus] = useState<AdminProductsStatusFilter>(
         DEFAULT_ADMIN_PRODUCTS_STATUS,
     );
+    const [seller, setSeller] = useState<string>(DEFAULT_ADMIN_PRODUCTS_SELLER);
     const [category, setCategory] = useState<string>(
         DEFAULT_ADMIN_PRODUCTS_CATEGORY,
     );
@@ -185,6 +188,7 @@ export default function AdminProductsTable({
     const appliedQueryRef = useRef<QueryState>({
         search: '',
         status: DEFAULT_ADMIN_PRODUCTS_STATUS,
+        seller: DEFAULT_ADMIN_PRODUCTS_SELLER,
         category: DEFAULT_ADMIN_PRODUCTS_CATEGORY,
         condition: DEFAULT_ADMIN_PRODUCTS_CONDITION,
         sort: DEFAULT_ADMIN_PRODUCTS_SORT,
@@ -270,6 +274,9 @@ export default function AdminProductsTable({
                             query.category !== DEFAULT_ADMIN_PRODUCTS_CATEGORY
                         ) {
                             url.searchParams.set('category', query.category);
+                        }
+                        if (query.seller !== DEFAULT_ADMIN_PRODUCTS_SELLER) {
+                            url.searchParams.set('seller', query.seller);
                         }
                         if (
                             query.condition !== DEFAULT_ADMIN_PRODUCTS_CONDITION
@@ -427,6 +434,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status: nextStatus,
+                seller,
                 category,
                 condition,
                 sort,
@@ -447,11 +455,32 @@ export default function AdminProductsTable({
                 return;
             }
             void fetchPage(
-                { search: normalized, status, category, condition, sort },
+                { search: normalized, status, seller, category, condition, sort },
                 null,
                 false,
             );
         }, SEARCH_DEBOUNCE_MS);
+    };
+
+    const handleSellerChange = (value: string | null) => {
+        const nextSeller = value ?? DEFAULT_ADMIN_PRODUCTS_SELLER;
+        if (nextSeller === seller) {
+            return;
+        }
+        clearPendingSearch();
+        setSeller(nextSeller);
+        void fetchPage(
+            {
+                search: normalizeAdminProductsSearch(searchInput),
+                status,
+                seller: nextSeller,
+                category,
+                condition,
+                sort,
+            },
+            null,
+            false,
+        );
     };
 
     const handleCategoryChange = (value: string) => {
@@ -464,6 +493,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status,
+                seller,
                 category: value,
                 condition,
                 sort,
@@ -486,6 +516,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status,
+                seller,
                 category,
                 condition: value,
                 sort,
@@ -505,6 +536,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status,
+                seller,
                 category,
                 condition,
                 sort: value,
@@ -518,10 +550,12 @@ export default function AdminProductsTable({
         clearPendingSearch();
         const isAlreadyDefault =
             searchInput === '' &&
+            seller === DEFAULT_ADMIN_PRODUCTS_SELLER &&
             category === DEFAULT_ADMIN_PRODUCTS_CATEGORY &&
             condition === DEFAULT_ADMIN_PRODUCTS_CONDITION &&
             sort === DEFAULT_ADMIN_PRODUCTS_SORT &&
             appliedQueryRef.current.search === '' &&
+            appliedQueryRef.current.seller === DEFAULT_ADMIN_PRODUCTS_SELLER &&
             appliedQueryRef.current.category ===
                 DEFAULT_ADMIN_PRODUCTS_CATEGORY &&
             appliedQueryRef.current.condition ===
@@ -530,6 +564,7 @@ export default function AdminProductsTable({
             error === null;
 
         setSearchInput('');
+        setSeller(DEFAULT_ADMIN_PRODUCTS_SELLER);
         setCategory(DEFAULT_ADMIN_PRODUCTS_CATEGORY);
         setCondition(DEFAULT_ADMIN_PRODUCTS_CONDITION);
         setSort(DEFAULT_ADMIN_PRODUCTS_SORT);
@@ -542,6 +577,7 @@ export default function AdminProductsTable({
             {
                 search: '',
                 status,
+                seller: DEFAULT_ADMIN_PRODUCTS_SELLER,
                 category: DEFAULT_ADMIN_PRODUCTS_CATEGORY,
                 condition: DEFAULT_ADMIN_PRODUCTS_CONDITION,
                 sort: DEFAULT_ADMIN_PRODUCTS_SORT,
@@ -574,6 +610,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status,
+                seller,
                 category,
                 condition,
                 sort,
@@ -588,6 +625,7 @@ export default function AdminProductsTable({
         fetchPage,
         nextCursor,
         searchInput,
+        seller,
         sort,
         status,
         statusCounts,
@@ -874,10 +912,14 @@ export default function AdminProductsTable({
             <AdminProductsFilters
                 categories={categories}
                 search={searchInput}
+                seller={
+                    seller === DEFAULT_ADMIN_PRODUCTS_SELLER ? null : seller
+                }
                 category={category}
                 condition={condition}
                 sort={sort}
                 onSearchChange={handleSearchChange}
+                onSellerChange={handleSellerChange}
                 onCategoryChange={handleCategoryChange}
                 onConditionChange={handleConditionChange}
                 onSortChange={handleSortChange}

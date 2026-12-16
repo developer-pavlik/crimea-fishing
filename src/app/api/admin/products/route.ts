@@ -2,11 +2,13 @@ import {
     getAdminProductsPage,
     InvalidAdminProductsCursorError,
     isValidAdminProductsCategoryFilter,
+    isValidAdminProductsSellerFilter,
 } from "@/lib/admin-products";
 import { checkAdminUsersAccess } from "@/lib/admin-users";
 import {
     DEFAULT_ADMIN_PRODUCTS_CATEGORY,
     DEFAULT_ADMIN_PRODUCTS_CONDITION,
+    DEFAULT_ADMIN_PRODUCTS_SELLER,
     DEFAULT_ADMIN_PRODUCTS_SORT,
     DEFAULT_ADMIN_PRODUCTS_STATUS,
     isAdminProductsConditionFilter,
@@ -37,6 +39,7 @@ export async function GET(request: Request) {
         const cursor = searchParams.get("cursor");
         const statusValue = searchParams.get("status");
         const categoryValue = searchParams.get("category");
+        const sellerValue = searchParams.get("seller");
         const conditionValue = searchParams.get("condition");
         const sortValue = searchParams.get("sort");
         const includeCounts = searchParams.get("includeCounts") === "1";
@@ -55,6 +58,16 @@ export async function GET(request: Request) {
         ) {
             return Response.json(
                 { error: "Некорректный фильтр категории." },
+                { status: 400 },
+            );
+        }
+
+        if (
+            sellerValue !== null &&
+            !isValidAdminProductsSellerFilter(sellerValue)
+        ) {
+            return Response.json(
+                { error: "Некорректный фильтр пользователя." },
                 { status: 400 },
             );
         }
@@ -81,6 +94,7 @@ export async function GET(request: Request) {
             search,
             status: statusValue ?? DEFAULT_ADMIN_PRODUCTS_STATUS,
             category: categoryValue ?? DEFAULT_ADMIN_PRODUCTS_CATEGORY,
+            seller: sellerValue ?? DEFAULT_ADMIN_PRODUCTS_SELLER,
             condition: conditionValue ?? DEFAULT_ADMIN_PRODUCTS_CONDITION,
             sort: sortValue ?? DEFAULT_ADMIN_PRODUCTS_SORT,
             includeCounts,

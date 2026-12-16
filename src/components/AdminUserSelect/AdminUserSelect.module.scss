@@ -1,0 +1,150 @@
+.triggerUsersIcon {
+    flex: 0 0 auto;
+    width: 16px;
+    height: 16px;
+    color: #64748b;
+}
+
+.triggerPlaceholder {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #1e293b;
+}
+
+.triggerName {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #0f172a;
+    font-weight: 500;
+}
+
+.avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    overflow: hidden;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    user-select: none;
+
+    &_sm {
+        width: 22px;
+        height: 22px;
+        font-size: 9.5px;
+    }
+
+    &_md {
+        width: 32px;
+        height: 32px;
+        font-size: 11.5px;
+    }
+
+    &_blue {
+        background: #dbeafe;
+        color: #1d4ed8;
+    }
+
+    &_green {
+        background: #dcfce7;
+        color: #15803d;
+    }
+
+    &_slate {
+        background: #f1f5f9;
+        color: #475569;
+    }
+
+    &_amber {
+        background: #fef3c7;
+        color: #b45309;
+    }
+
+    &_purple {
+        background: #f3e8ff;
+        color: #7e22ce;
+    }
+}
+
+.avatarImage {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+
+.optionRow {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    min-width: 0;
+}
+
+.optionInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    flex: 1;
+    min-width: 0;
+}
+
+.optionName {
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #0f172a;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &_selected {
+        color: #2563eb;
+    }
+}
+
+.optionMeta {
+    font-size: 11.5px;
+    color: #64748b;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.optionRight {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 0 0 auto;
+    margin-left: 4px;
+}
+
+.countBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f1f5f9;
+    color: #475569;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.4;
+    white-space: nowrap;
+
+    &_selected {
+        background: #dbeafe;
+        color: #2563eb;
+    }
+}
+
+.checkIcon {
+    width: 13px;
+    height: 13px;
+    color: #2563eb;
+    flex: 0 0 auto;
+}

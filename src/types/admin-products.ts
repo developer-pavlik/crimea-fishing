@@ -8,6 +8,7 @@ export type AdminProductsSort = "newest" | "oldest" | "price_asc" | "price_desc"
 
 export const DEFAULT_ADMIN_PRODUCTS_STATUS: AdminProductsStatusFilter = "all";
 export const DEFAULT_ADMIN_PRODUCTS_CATEGORY = "all";
+export const DEFAULT_ADMIN_PRODUCTS_SELLER = "all";
 export const UNCATEGORIZED_CATEGORY_FILTER = "uncategorized";
 export const DEFAULT_ADMIN_PRODUCTS_CONDITION: AdminProductsConditionFilter = "all";
 export const DEFAULT_ADMIN_PRODUCTS_SORT: AdminProductsSort = "newest";

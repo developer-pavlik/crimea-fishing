@@ -12,6 +12,7 @@ import { CURSOR_TIMESTAMP_PATTERN, UUID_PATTERN } from "@/lib/products";
 import {
     DEFAULT_ADMIN_PRODUCTS_CATEGORY,
     DEFAULT_ADMIN_PRODUCTS_CONDITION,
+    DEFAULT_ADMIN_PRODUCTS_SELLER,
     DEFAULT_ADMIN_PRODUCTS_SORT,
     DEFAULT_ADMIN_PRODUCTS_STATUS,
     MAX_MODERATION_REASON_LENGTH,
@@ -146,6 +147,13 @@ export function isValidAdminProductsCategoryFilter(value: string): boolean {
     );
 }
 
+export function isValidAdminProductsSellerFilter(value: string): boolean {
+    return (
+        value === DEFAULT_ADMIN_PRODUCTS_SELLER ||
+        UUID_PATTERN.test(value)
+    );
+}
+
 export async function getAdminProductStatusCounts(): Promise<AdminProductStatusCounts> {
     const [row] = await db
         .select({
@@ -182,6 +190,7 @@ export interface AdminProductsPageOptions {
     search?: string;
     status?: AdminProductsStatusFilter;
     category?: string;
+    seller?: string;
     condition?: AdminProductsConditionFilter;
     sort?: AdminProductsSort;
     includeCounts?: boolean;
@@ -192,6 +201,7 @@ export async function getAdminProductsPage({
     search: rawSearch = "",
     status = DEFAULT_ADMIN_PRODUCTS_STATUS,
     category = DEFAULT_ADMIN_PRODUCTS_CATEGORY,
+    seller = DEFAULT_ADMIN_PRODUCTS_SELLER,
     condition = DEFAULT_ADMIN_PRODUCTS_CONDITION,
     sort = DEFAULT_ADMIN_PRODUCTS_SORT,
     includeCounts = false,
@@ -215,6 +225,11 @@ export async function getAdminProductsPage({
         categoryCondition = isNull(products.categoryId);
     } else if (category !== DEFAULT_ADMIN_PRODUCTS_CATEGORY) {
         categoryCondition = eq(products.categoryId, category);
+    }
+
+    let sellerCondition: SQL | undefined;
+    if (seller !== DEFAULT_ADMIN_PRODUCTS_SELLER) {
+        sellerCondition = eq(products.seller, seller);
     }
 
     let conditionFilter: SQL | undefined;
@@ -318,6 +333,7 @@ export async function getAdminProductsPage({
                     and(
                         statusCondition,
                         categoryCondition,
+                        sellerCondition,
                         conditionFilter,
                         searchCondition,
                         cursorCondition,

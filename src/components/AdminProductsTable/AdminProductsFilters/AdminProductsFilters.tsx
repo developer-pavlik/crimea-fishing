@@ -6,6 +6,8 @@ import Select, {
     type SelectClassNames,
     type SelectOption,
 } from '@/components/ui/Select/Select';
+import type { ComboboxSelectClassNames } from '@/components/ui/ComboboxSelect/ComboboxSelect';
+import AdminUserSelect from '@/components/AdminUserSelect/AdminUserSelect';
 import { Button } from '@/components/ui/Button/Button';
 import {
     DEFAULT_ADMIN_PRODUCTS_CATEGORY,
@@ -23,10 +25,12 @@ import styles from '../../AdminUsersTable/AdminUsersFilters/AdminUsersFilters.mo
 export interface AdminProductsFiltersProps {
     categories: AdminProductCategoryOption[];
     search?: string;
+    seller?: string | null;
     category?: string;
     condition?: string;
     sort?: string;
     onSearchChange?: (value: string) => void;
+    onSellerChange?: (value: string | null) => void;
     onCategoryChange?: (value: string) => void;
     onConditionChange?: (value: string) => void;
     onSortChange?: (value: string) => void;
@@ -53,19 +57,27 @@ const selectClassNames: SelectClassNames = {
     item: styles.item,
 };
 
+const userSelectClassNames: ComboboxSelectClassNames = {
+    field: styles.selectField,
+    select: styles.select,
+};
+
 export default function AdminProductsFilters({
     categories,
     search: controlledSearch,
+    seller: controlledSeller,
     category: controlledCategory,
     condition: controlledCondition,
     sort: controlledSort,
     onSearchChange,
+    onSellerChange,
     onCategoryChange,
     onConditionChange,
     onSortChange,
     onReset,
 }: AdminProductsFiltersProps) {
     const [internalSearch, setInternalSearch] = useState('');
+    const [internalSeller, setInternalSeller] = useState<string | null>(null);
     const [internalCategory, setInternalCategory] = useState<string>(
         DEFAULT_ADMIN_PRODUCTS_CATEGORY,
     );
@@ -78,6 +90,8 @@ export default function AdminProductsFilters({
 
     const search =
         controlledSearch !== undefined ? controlledSearch : internalSearch;
+    const seller =
+        controlledSeller !== undefined ? controlledSeller : internalSeller;
     const category =
         controlledCategory !== undefined
             ? controlledCategory
@@ -106,6 +120,11 @@ export default function AdminProductsFilters({
         onSearchChange?.(val);
     };
 
+    const handleSellerChange = (val: string | null) => {
+        if (controlledSeller === undefined) setInternalSeller(val);
+        onSellerChange?.(val);
+    };
+
     const handleCategoryChange = (val: string) => {
         if (controlledCategory === undefined) setInternalCategory(val);
         onCategoryChange?.(val);
@@ -123,6 +142,7 @@ export default function AdminProductsFilters({
 
     const handleReset = () => {
         if (controlledSearch === undefined) setInternalSearch('');
+        if (controlledSeller === undefined) setInternalSeller(null);
         if (controlledCategory === undefined) {
             setInternalCategory(DEFAULT_ADMIN_PRODUCTS_CATEGORY);
         }
@@ -149,6 +169,13 @@ export default function AdminProductsFilters({
             </div>
 
             <div className={styles.controls}>
+                <AdminUserSelect
+                    value={seller}
+                    onChange={handleSellerChange}
+                    classNames={userSelectClassNames}
+                    aria-label="Фильтр по пользователю"
+                />
+
                 <Select
                     options={categoryOptions}
                     value={category}
