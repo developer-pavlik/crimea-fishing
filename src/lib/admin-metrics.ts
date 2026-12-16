@@ -13,6 +13,13 @@ export interface UserMetrics {
   team: number;
 }
 
+export interface ProductMetrics {
+  total: number;
+  newWeekly: number;
+  newCondition: number;
+  usedCondition: number;
+}
+
 const METRICS_ROLES = ["admin", "superadmin"];
 
 /** Проверяет access-токен, живую DB-сессию и роль (из БД) админа/суперадмина. */
@@ -66,6 +73,37 @@ export const getUserMetrics = cache(async (): Promise<UserMetrics | null> => {
     };
   } catch (error) {
     console.error("Failed to load user metrics", error);
+    return null;
+  }
+});
+
+/**
+ * Возвращает счётчики товаров или null, если доступа нет / произошла ошибка.
+ * Кэшируется только в рамках одного запроса.
+ */
+export const getProductMetrics = cache(async (): Promise<ProductMetrics | null> => {
+  try {
+    if (!(await hasMetricsAccess())) {
+      return null;
+    }
+
+    const [row] = await db
+      .select({
+        total: sql<string>`count(*)`,
+        newWeekly: sql<string>`count(*) filter (where ${products.createdAt} >= now() - interval '7 days')`,
+        newCondition: sql<string>`count(*) filter (where ${products.condition} = 'new')`,
+        usedCondition: sql<string>`count(*) filter (where ${products.condition} = 'used')`,
+      })
+      .from(products);
+
+    return {
+      total: Number(row.total),
+      newWeekly: Number(row.newWeekly),
+      newCondition: Number(row.newCondition),
+      usedCondition: Number(row.usedCondition),
+    };
+  } catch (error) {
+    console.error("Failed to load product metrics", error);
     return null;
   }
 });

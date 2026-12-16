@@ -1,0 +1,140 @@
+.wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.tabsBar {
+    display: inline-flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding: 5px;
+    border-radius: 14px;
+    background: #ffffff;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.03);
+    align-self: flex-start;
+    max-width: 100%;
+    z-index: 21;
+}
+
+.tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 14px;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: #475569;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+        background: #f1f5f9;
+        color: #0f172a;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #31a5d9;
+        outline-offset: 1px;
+    }
+}
+
+.tab_active {
+    background: #475c70;
+    color: #ffffff;
+
+    &:hover {
+        background: #3d5062;
+        color: #ffffff;
+    }
+}
+
+.tabCount {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 20px;
+    padding: 0 6px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1;
+    color: #64748b;
+    background: transparent;
+}
+
+.tabCount_pending {
+    background: #fff4db;
+    color: #b45309;
+}
+
+.tabCount_active {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.gridSection {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 100%;
+}
+
+.productGrid {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+    transition: opacity 0.15s ease;
+}
+
+.productGrid_loading {
+    opacity: 0.55;
+    pointer-events: none;
+}
+
+.loadSentinel {
+    height: 1px;
+}
+
+.loadState,
+.emptyState {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    min-height: 56px;
+    padding: 16px;
+    color: #64748b;
+    font-size: 14px;
+    text-align: center;
+}
+
+.emptyState {
+    background: #ffffff;
+    border-radius: 16px;
+    border: 1px solid #f1f5f9;
+    min-height: 140px;
+}
+
+.retryButton {
+    padding: 8px 14px;
+    border: 1px solid #cbd5e1;
+    border-radius: 8px;
+    background: #ffffff;
+    color: #0f172a;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+
+    &:hover {
+        background: #f8fafc;
+    }
+}

@@ -5,7 +5,7 @@ import type { Swiper as SwiperInstance } from 'swiper';
 import { Pagination } from 'swiper/modules';
 import { Swiper, SwiperSlide } from 'swiper/react';
 import { useRef, useState } from 'react';
-import ProductTileMenu from '../ProductTileMenu/ProductTileMenu';
+import ProductTileMenu, { type ProductTileMenuItem } from '../ProductTileMenu/ProductTileMenu';
 import ProductFavoriteButton from '../ProductFavoriteButton/ProductFavoriteButton';
 import DefaultImgIcon from '../../../public/icons/empty-img.svg';
 
@@ -19,15 +19,48 @@ import 'swiper/css/pagination';
 import PrevIcon from '../../../public/icons/prev.svg';
 import NextIcon from '../../../public/icons/next.svg';
 import FreeIcon from '../../../public/icons/free.svg';
+import DefaultUserIcon from '../../../public/icons/user.svg';
 import { formatPrice } from '@/lib/formatPrice';
 import type { ProductCondition } from '@/types/product-form';
 import type { ProductModerationStatus } from '@/types/product-moderation';
 import ProductConditionLabel from '../ProductConditionLabel/ProductConditionLabel';
 
-const MODERATION_BADGE_LABELS: Record<Exclude<ProductModerationStatus, "approved">, string> = {
+const MODERATION_BADGE_LABELS: Record<ProductModerationStatus, string> = {
     pending: "На модерации",
+    approved: "Опубликован",
     rejected: "Отклонено",
 };
+
+const SHORT_MONTHS_RU = [
+    "янв",
+    "фев",
+    "мар",
+    "апр",
+    "мая",
+    "июн",
+    "июл",
+    "авг",
+    "сен",
+    "окт",
+    "ноя",
+    "дек",
+];
+
+function formatTileDate(value: string): string {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "";
+
+    const day = date.getDate();
+    const month = SHORT_MONTHS_RU[date.getMonth()];
+    const hours = String(date.getHours()).padStart(2, "0");
+    const minutes = String(date.getMinutes()).padStart(2, "0");
+    return `${day} ${month}, ${hours}:${minutes}`;
+}
+
+export interface ProductTileSeller {
+    name: string;
+    photoUrl?: string | null;
+}
 
 export interface ProductTileProps {
     id: string;
@@ -37,7 +70,13 @@ export interface ProductTileProps {
     condition: ProductCondition;
     imagesUrl: string[];
     moderationStatus?: ProductModerationStatus;
+    showApprovedBadge?: boolean;
+    seller?: ProductTileSeller;
+    createdAt?: string;
     className?: string;
+    hideFavorite?: boolean;
+    onCardClick?: () => void;
+    menuItems?: ProductTileMenuItem[];
 }
 
 const ProductTile = ({
@@ -48,12 +87,29 @@ const ProductTile = ({
     condition,
     imagesUrl,
     moderationStatus,
+    showApprovedBadge = false,
+    seller,
+    createdAt,
     className,
     isAuthenticated,
+    hideFavorite = false,
+    onCardClick,
+    menuItems,
 }: ProductTileProps & { isAuthenticated: boolean }) => {
 
     const swiperRef = useRef<SwiperInstance | null>(null);
     const [favorite, setFavorite] = useState(isFavorite);
+
+    const handleCardClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+        if (!onCardClick) {
+            return;
+        }
+        if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) {
+            return;
+        }
+        e.preventDefault();
+        onCardClick();
+    };
 
     const handleNavClick = (e: React.MouseEvent<HTMLButtonElement>, direction: 'prev' | 'next') => {
         e.preventDefault();
@@ -68,7 +124,11 @@ const ProductTile = ({
 
     return (
         <div className={styles.productTileWrapper}>
-            <Link className={cn(styles.productTile, className)} href={`/product/${id}`}>
+            <Link
+                className={cn(styles.productTile, className)}
+                href={`/product/${id}`}
+                onClick={handleCardClick}
+            >
                 <div className={styles.imageWrapper}>
                     {imagesUrl.length > 0 ? (
                         <>
@@ -111,19 +171,38 @@ const ProductTile = ({
                     )}
                 </div>
                 <div className={styles.content}>
-                    {moderationStatus && moderationStatus !== "approved" && (
-                        <span
-                            className={cn(
-                                styles.moderationBadge,
-                                moderationStatus === "pending"
-                                    ? styles.moderationBadgePending
-                                    : styles.moderationBadgeRejected,
-                            )}
-                        >
-                            {MODERATION_BADGE_LABELS[moderationStatus]}
-                        </span>
-                    )}
                     <h3 className={styles.title}>{title}</h3>
+                    {seller && (
+                        <div className={styles.sellerRow}>
+                            <div className={styles.sellerInfo}>
+                                <span className={styles.sellerAvatar}>
+                                    {seller.photoUrl ? (
+                                        <Image
+                                            src={seller.photoUrl}
+                                            alt={seller.name}
+                                            width={22}
+                                            height={22}
+                                            unoptimized
+                                            className={styles.sellerAvatarImage}
+                                        />
+                                    ) : (
+                                        <DefaultUserIcon
+                                            className={styles.sellerAvatarFallback}
+                                            aria-hidden="true"
+                                        />
+                                    )}
+                                </span>
+                                <span className={styles.sellerName}>
+                                    {seller.name}
+                                </span>
+                            </div>
+                            {createdAt && (
+                                <span className={styles.createdAt}>
+                                    {formatTileDate(createdAt)}
+                                </span>
+                            )}
+                        </div>
+                    )}
                     {price === 0 ? (
                         <FreeIcon className={styles.freeIcon} aria-label="Бесплатно" role="img" />
                     ) : (
@@ -131,9 +210,25 @@ const ProductTile = ({
                     )}
                 </div>
             </Link>
-            <ProductConditionLabel className={styles.conditionLabel} condition={condition} />
-            <ProductTileMenu />
-            {isAuthenticated && (!moderationStatus || moderationStatus === "approved") && (
+            <div className={styles.topBadges}>
+                <ProductConditionLabel condition={condition} />
+                {moderationStatus && (moderationStatus !== "approved" || showApprovedBadge) && (
+                    <span
+                        className={cn(
+                            styles.moderationBadge,
+                            moderationStatus === "pending"
+                                ? styles.moderationBadgePending
+                                : moderationStatus === "approved"
+                                  ? styles.moderationBadgeApproved
+                                  : styles.moderationBadgeRejected,
+                        )}
+                    >
+                        {MODERATION_BADGE_LABELS[moderationStatus]}
+                    </span>
+                )}
+            </div>
+            <ProductTileMenu items={menuItems} />
+            {!hideFavorite && isAuthenticated && (!moderationStatus || moderationStatus === "approved") && (
                 <ProductFavoriteButton
                     productId={id}
                     isFavorite={favorite}

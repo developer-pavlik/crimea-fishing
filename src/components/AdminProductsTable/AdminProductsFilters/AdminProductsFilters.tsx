@@ -1,0 +1,189 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import TextInput from '@/components/ui/TextInput/TextInput';
+import Select, {
+    type SelectClassNames,
+    type SelectOption,
+} from '@/components/ui/Select/Select';
+import { Button } from '@/components/ui/Button/Button';
+import {
+    DEFAULT_ADMIN_PRODUCTS_CATEGORY,
+    DEFAULT_ADMIN_PRODUCTS_CONDITION,
+    DEFAULT_ADMIN_PRODUCTS_SORT,
+    UNCATEGORIZED_CATEGORY_FILTER,
+    type AdminProductCategoryOption,
+    type AdminProductsConditionFilter,
+    type AdminProductsSort,
+} from '@/types/admin-products';
+import SearchIcon from '../../../../public/icons/search.svg';
+import ResetIcon from '../../../../public/icons/reset.svg';
+import styles from '../../AdminUsersTable/AdminUsersFilters/AdminUsersFilters.module.scss';
+
+export interface AdminProductsFiltersProps {
+    categories: AdminProductCategoryOption[];
+    search?: string;
+    category?: string;
+    condition?: string;
+    sort?: string;
+    onSearchChange?: (value: string) => void;
+    onCategoryChange?: (value: string) => void;
+    onConditionChange?: (value: string) => void;
+    onSortChange?: (value: string) => void;
+    onReset?: () => void;
+}
+
+export const CONDITION_OPTIONS: SelectOption<AdminProductsConditionFilter>[] = [
+    { value: 'all', label: 'Любое состояние' },
+    { value: 'new', label: 'Новое' },
+    { value: 'used', label: 'Б/у' },
+];
+
+export const SORT_OPTIONS: SelectOption<AdminProductsSort>[] = [
+    { value: 'newest', label: 'Сначала новые' },
+    { value: 'oldest', label: 'Сначала старые' },
+    { value: 'price_asc', label: 'Сначала дешевле' },
+    { value: 'price_desc', label: 'Сначала дороже' },
+];
+
+const selectClassNames: SelectClassNames = {
+    field: styles.selectField,
+    select: styles.select,
+    popover: styles.popover,
+    item: styles.item,
+};
+
+export default function AdminProductsFilters({
+    categories,
+    search: controlledSearch,
+    category: controlledCategory,
+    condition: controlledCondition,
+    sort: controlledSort,
+    onSearchChange,
+    onCategoryChange,
+    onConditionChange,
+    onSortChange,
+    onReset,
+}: AdminProductsFiltersProps) {
+    const [internalSearch, setInternalSearch] = useState('');
+    const [internalCategory, setInternalCategory] = useState<string>(
+        DEFAULT_ADMIN_PRODUCTS_CATEGORY,
+    );
+    const [internalCondition, setInternalCondition] = useState<string>(
+        DEFAULT_ADMIN_PRODUCTS_CONDITION,
+    );
+    const [internalSort, setInternalSort] = useState<string>(
+        DEFAULT_ADMIN_PRODUCTS_SORT,
+    );
+
+    const search =
+        controlledSearch !== undefined ? controlledSearch : internalSearch;
+    const category =
+        controlledCategory !== undefined
+            ? controlledCategory
+            : internalCategory;
+    const condition =
+        controlledCondition !== undefined
+            ? controlledCondition
+            : internalCondition;
+    const sort = controlledSort !== undefined ? controlledSort : internalSort;
+
+    const categoryOptions = useMemo<SelectOption[]>(
+        () => [
+            { value: DEFAULT_ADMIN_PRODUCTS_CATEGORY, label: 'Все категории' },
+            { value: UNCATEGORIZED_CATEGORY_FILTER, label: 'Без категории' },
+            ...categories.map((item) => ({
+                value: item.id,
+                label: item.name,
+            })),
+        ],
+        [categories],
+    );
+
+    const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        const val = e.target.value;
+        if (controlledSearch === undefined) setInternalSearch(val);
+        onSearchChange?.(val);
+    };
+
+    const handleCategoryChange = (val: string) => {
+        if (controlledCategory === undefined) setInternalCategory(val);
+        onCategoryChange?.(val);
+    };
+
+    const handleConditionChange = (val: string) => {
+        if (controlledCondition === undefined) setInternalCondition(val);
+        onConditionChange?.(val);
+    };
+
+    const handleSortChange = (val: string) => {
+        if (controlledSort === undefined) setInternalSort(val);
+        onSortChange?.(val);
+    };
+
+    const handleReset = () => {
+        if (controlledSearch === undefined) setInternalSearch('');
+        if (controlledCategory === undefined) {
+            setInternalCategory(DEFAULT_ADMIN_PRODUCTS_CATEGORY);
+        }
+        if (controlledCondition === undefined) {
+            setInternalCondition(DEFAULT_ADMIN_PRODUCTS_CONDITION);
+        }
+        if (controlledSort === undefined) {
+            setInternalSort(DEFAULT_ADMIN_PRODUCTS_SORT);
+        }
+        onReset?.();
+    };
+
+    return (
+        <div className={styles.container}>
+            <div className={styles.search}>
+                <SearchIcon className={styles.searchIcon} />
+                <TextInput
+                    type="text"
+                    className={styles.searchInput}
+                    placeholder="Поиск по названию, ID"
+                    value={search}
+                    onChange={handleSearchChange}
+                />
+            </div>
+
+            <div className={styles.controls}>
+                <Select
+                    options={categoryOptions}
+                    value={category}
+                    onChange={handleCategoryChange}
+                    classNames={selectClassNames}
+                    aria-label="Фильтр по категории"
+                />
+
+                <Select
+                    options={CONDITION_OPTIONS}
+                    value={condition}
+                    onChange={handleConditionChange}
+                    classNames={selectClassNames}
+                    aria-label="Фильтр по состоянию товара"
+                />
+
+                <Select
+                    options={SORT_OPTIONS}
+                    value={sort}
+                    onChange={handleSortChange}
+                    classNames={selectClassNames}
+                    aria-label="Сортировка товаров"
+                />
+
+                <Button
+                    type="button"
+                    className={styles.resetButton}
+                    view="secondary"
+                    onClick={handleReset}
+                    aria-label="Сбросить фильтры"
+                >
+                    <ResetIcon className={styles.resetIcon} />
+                    <span>Сбросить</span>
+                </Button>
+            </div>
+        </div>
+    );
+}
