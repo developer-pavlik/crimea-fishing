@@ -5,6 +5,10 @@ export const metadata: Metadata = {
     title: 'Продукты — Админ-панель',
 };
 
-export default function AdminProductsPage() {
-    return <AdminProducts />;
+export default function AdminProductsPage({
+    searchParams,
+}: {
+    searchParams: Promise<{ seller?: string | string[] }>;
+}) {
+    return <AdminProducts searchParams={searchParams} />;
 }

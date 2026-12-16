@@ -30,6 +30,7 @@ import {
 import {
     DEFAULT_USER_NAME,
     type AdminCurrentActor,
+    type AdminUserGridItem,
 } from "@/types/admin-users";
 
 export const ADMIN_PRODUCTS_PER_PAGE = 24;
@@ -520,13 +521,61 @@ export async function getInitialAdminProductsHeader(): Promise<
     }
 }
 
-export async function getInitialAdminProductsPage(): Promise<
+async function getAdminProductSellerOption(
+    sellerId: string,
+): Promise<AdminUserGridItem | null> {
+    if (!UUID_PATTERN.test(sellerId)) {
+        return null;
+    }
+
+    const [row] = await db
+        .select({
+            id: users.id,
+            username: users.username,
+            photoUrl: users.photoUrl,
+            role: users.role,
+            telegramId: users.telegramId,
+            city: users.city,
+            about: users.about,
+            createdAt: users.createdAt,
+            productsCount: sql<number>`(
+                select count(*)::int
+                from ${products}
+                where ${products.seller} = ${users.id}
+            )`,
+        })
+        .from(users)
+        .where(eq(users.id, sellerId))
+        .limit(1);
+
+    if (!row) {
+        return null;
+    }
+
+    return {
+        id: row.id,
+        name: row.username?.trim() || DEFAULT_USER_NAME,
+        photoUrl: row.photoUrl,
+        role: row.role,
+        telegramId: row.telegramId === null ? null : row.telegramId.toString(),
+        city: row.city,
+        about: row.about,
+        productsCount: Number(row.productsCount ?? 0),
+        hasActiveRestrictions: false,
+        createdAt: (row.createdAt ?? new Date(0)).toISOString(),
+    };
+}
+
+export async function getInitialAdminProductsPage(options?: {
+    seller?: string;
+}): Promise<
     | {
           ok: true;
           page: AdminProductsPage;
           statusCounts: AdminProductStatusCounts;
           categories: AdminProductCategoryOption[];
           actor: AdminCurrentActor;
+          selectedSeller: AdminUserGridItem | null;
       }
     | { ok: false }
 > {
@@ -536,11 +585,20 @@ export async function getInitialAdminProductsPage(): Promise<
             return { ok: false };
         }
 
-        const [page, statusCounts, categoryOptions] = await Promise.all([
-            getAdminProductsPage({ cursor: null }),
-            getAdminProductStatusCounts(),
-            getAdminProductCategories(),
-        ]);
+        const seller =
+            options?.seller && isValidAdminProductsSellerFilter(options.seller)
+                ? options.seller
+                : DEFAULT_ADMIN_PRODUCTS_SELLER;
+
+        const [page, statusCounts, categoryOptions, selectedSeller] =
+            await Promise.all([
+                getAdminProductsPage({ cursor: null, seller }),
+                getAdminProductStatusCounts(),
+                getAdminProductCategories(),
+                seller !== DEFAULT_ADMIN_PRODUCTS_SELLER
+                    ? getAdminProductSellerOption(seller)
+                    : Promise.resolve(null),
+            ]);
 
         return {
             ok: true,
@@ -551,6 +609,7 @@ export async function getInitialAdminProductsPage(): Promise<
                 id: actorResult.actor.id,
                 role: actorResult.actor.role,
             },
+            selectedSeller,
         };
     } catch (error) {
         unstable_rethrow(error);

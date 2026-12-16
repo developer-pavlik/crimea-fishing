@@ -25,6 +25,7 @@ import {
     type AdminProductsSort,
     type AdminProductsStatusFilter,
 } from '@/types/admin-products';
+import type { AdminUserGridItem } from '@/types/admin-users';
 import AdminProductsFilters from './AdminProductsFilters/AdminProductsFilters';
 import AdminProductModerationModal from './AdminProductModerationModal/AdminProductModerationModal';
 import styles from './AdminProductsTable.module.scss';
@@ -117,10 +118,31 @@ function waitForRetry(delay: number, signal: AbortSignal): Promise<boolean> {
     });
 }
 
+function syncSellerSearchParam(nextSeller: string) {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const url = new URL(window.location.href);
+    if (nextSeller === DEFAULT_ADMIN_PRODUCTS_SELLER) {
+        url.searchParams.delete('seller');
+    } else {
+        url.searchParams.set('seller', nextSeller);
+    }
+
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+    }
+}
+
 export interface AdminProductsTableProps {
     initialPage: AdminProductsPage | null;
     initialStatusCounts?: AdminProductStatusCounts | null;
     categories?: AdminProductCategoryOption[];
+    initialSeller?: string;
+    initialSelectedSeller?: AdminUserGridItem | null;
     isInitialLoading?: boolean;
 }
 
@@ -128,6 +150,8 @@ export default function AdminProductsTable({
     initialPage,
     initialStatusCounts = null,
     categories = [],
+    initialSeller = DEFAULT_ADMIN_PRODUCTS_SELLER,
+    initialSelectedSeller = null,
     isInitialLoading = false,
 }: AdminProductsTableProps) {
     const router = useRouter();
@@ -156,7 +180,9 @@ export default function AdminProductsTable({
     const [status, setStatus] = useState<AdminProductsStatusFilter>(
         DEFAULT_ADMIN_PRODUCTS_STATUS,
     );
-    const [seller, setSeller] = useState<string>(DEFAULT_ADMIN_PRODUCTS_SELLER);
+    const [seller, setSeller] = useState<string>(initialSeller);
+    const [selectedSeller, setSelectedSeller] =
+        useState<AdminUserGridItem | null>(initialSelectedSeller);
     const [category, setCategory] = useState<string>(
         DEFAULT_ADMIN_PRODUCTS_CATEGORY,
     );
@@ -188,7 +214,7 @@ export default function AdminProductsTable({
     const appliedQueryRef = useRef<QueryState>({
         search: '',
         status: DEFAULT_ADMIN_PRODUCTS_STATUS,
-        seller: DEFAULT_ADMIN_PRODUCTS_SELLER,
+        seller: initialSeller,
         category: DEFAULT_ADMIN_PRODUCTS_CATEGORY,
         condition: DEFAULT_ADMIN_PRODUCTS_CONDITION,
         sort: DEFAULT_ADMIN_PRODUCTS_SORT,
@@ -462,13 +488,20 @@ export default function AdminProductsTable({
         }, SEARCH_DEBOUNCE_MS);
     };
 
-    const handleSellerChange = (value: string | null) => {
+    const handleSellerChange = (
+        value: string | null,
+        user?: AdminUserGridItem | null,
+    ) => {
         const nextSeller = value ?? DEFAULT_ADMIN_PRODUCTS_SELLER;
         if (nextSeller === seller) {
             return;
         }
         clearPendingSearch();
         setSeller(nextSeller);
+        setSelectedSeller(
+            nextSeller === DEFAULT_ADMIN_PRODUCTS_SELLER ? null : (user ?? null),
+        );
+        syncSellerSearchParam(nextSeller);
         void fetchPage(
             {
                 search: normalizeAdminProductsSearch(searchInput),
@@ -565,9 +598,11 @@ export default function AdminProductsTable({
 
         setSearchInput('');
         setSeller(DEFAULT_ADMIN_PRODUCTS_SELLER);
+        setSelectedSeller(null);
         setCategory(DEFAULT_ADMIN_PRODUCTS_CATEGORY);
         setCondition(DEFAULT_ADMIN_PRODUCTS_CONDITION);
         setSort(DEFAULT_ADMIN_PRODUCTS_SORT);
+        syncSellerSearchParam(DEFAULT_ADMIN_PRODUCTS_SELLER);
 
         if (isAlreadyDefault) {
             return;
@@ -915,6 +950,7 @@ export default function AdminProductsTable({
                 seller={
                     seller === DEFAULT_ADMIN_PRODUCTS_SELLER ? null : seller
                 }
+                selectedSeller={selectedSeller}
                 category={category}
                 condition={condition}
                 sort={sort}

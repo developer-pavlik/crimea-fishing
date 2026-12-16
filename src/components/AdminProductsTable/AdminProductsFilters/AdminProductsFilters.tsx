@@ -18,6 +18,7 @@ import {
     type AdminProductsConditionFilter,
     type AdminProductsSort,
 } from '@/types/admin-products';
+import type { AdminUserGridItem } from '@/types/admin-users';
 import SearchIcon from '../../../../public/icons/search.svg';
 import ResetIcon from '../../../../public/icons/reset.svg';
 import styles from '../../AdminUsersTable/AdminUsersFilters/AdminUsersFilters.module.scss';
@@ -26,11 +27,15 @@ export interface AdminProductsFiltersProps {
     categories: AdminProductCategoryOption[];
     search?: string;
     seller?: string | null;
+    selectedSeller?: AdminUserGridItem | null;
     category?: string;
     condition?: string;
     sort?: string;
     onSearchChange?: (value: string) => void;
-    onSellerChange?: (value: string | null) => void;
+    onSellerChange?: (
+        value: string | null,
+        user?: AdminUserGridItem | null,
+    ) => void;
     onCategoryChange?: (value: string) => void;
     onConditionChange?: (value: string) => void;
     onSortChange?: (value: string) => void;
@@ -66,6 +71,7 @@ export default function AdminProductsFilters({
     categories,
     search: controlledSearch,
     seller: controlledSeller,
+    selectedSeller,
     category: controlledCategory,
     condition: controlledCondition,
     sort: controlledSort,
@@ -120,9 +126,12 @@ export default function AdminProductsFilters({
         onSearchChange?.(val);
     };
 
-    const handleSellerChange = (val: string | null) => {
+    const handleSellerChange = (
+        val: string | null,
+        user: AdminUserGridItem | null,
+    ) => {
         if (controlledSeller === undefined) setInternalSeller(val);
-        onSellerChange?.(val);
+        onSellerChange?.(val, user);
     };
 
     const handleCategoryChange = (val: string) => {
@@ -171,6 +180,7 @@ export default function AdminProductsFilters({
             <div className={styles.controls}>
                 <AdminUserSelect
                     value={seller}
+                    selectedUser={selectedSeller}
                     onChange={handleSellerChange}
                     classNames={userSelectClassNames}
                     aria-label="Фильтр по пользователю"

@@ -5,8 +5,12 @@ import AdminProductsTable from '@/components/AdminProductsTable/AdminProductsTab
 import {
     getInitialAdminProductsHeader,
     getInitialAdminProductsPage,
+    isValidAdminProductsSellerFilter,
 } from '@/lib/admin-products';
-import { canManageModerationSettings } from '@/types/admin-products';
+import {
+    canManageModerationSettings,
+    DEFAULT_ADMIN_PRODUCTS_SELLER,
+} from '@/types/admin-products';
 import styles from './AdminProducts.module.scss';
 
 async function AdminModerationSettingsLoader() {
@@ -21,19 +25,38 @@ async function AdminModerationSettingsLoader() {
     );
 }
 
-async function AdminProductsTableLoader() {
-    const result = await getInitialAdminProductsPage();
+interface AdminProductsProps {
+    searchParams?: Promise<{ seller?: string | string[] }>;
+}
+
+async function AdminProductsTableLoader({
+    searchParams,
+}: AdminProductsProps) {
+    const resolvedSearchParams = searchParams ? await searchParams : undefined;
+    const rawSeller = resolvedSearchParams?.seller;
+    const initialSeller =
+        typeof rawSeller === 'string' &&
+        isValidAdminProductsSellerFilter(rawSeller)
+            ? rawSeller
+            : DEFAULT_ADMIN_PRODUCTS_SELLER;
+
+    const result = await getInitialAdminProductsPage({
+        seller: initialSeller,
+    });
 
     return (
         <AdminProductsTable
+            key={initialSeller}
             initialPage={result.ok ? result.page : null}
             initialStatusCounts={result.ok ? result.statusCounts : null}
             categories={result.ok ? result.categories : []}
+            initialSeller={initialSeller}
+            initialSelectedSeller={result.ok ? result.selectedSeller : null}
         />
     );
 }
 
-export default function AdminProducts() {
+export default function AdminProducts({ searchParams }: AdminProductsProps) {
     return (
         <div className={styles.products}>
             <div className={styles.header}>
@@ -56,7 +79,7 @@ export default function AdminProducts() {
                     />
                 }
             >
-                <AdminProductsTableLoader />
+                <AdminProductsTableLoader searchParams={searchParams} />
             </Suspense>
         </div>
     );

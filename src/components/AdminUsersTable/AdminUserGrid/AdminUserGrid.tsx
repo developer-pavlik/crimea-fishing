@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { Menu, MenuButton, MenuItem, MenuProvider } from '@ariakit/react';
 import cn from 'clsx';
 import { pluralizeRu } from '@/lib/pluralize';
@@ -261,7 +262,22 @@ export default function AdminUserGrid({
                                             )}
                                             role="gridcell"
                                         >
-                                            {user.productsCount} {productsWord}
+                                            {user.productsCount > 0 ? (
+                                                <Link
+                                                    href={`/adminka/products?seller=${encodeURIComponent(user.id)}`}
+                                                    className={styles.productsLink}
+                                                    onClick={(event) =>
+                                                        event.stopPropagation()
+                                                    }
+                                                    aria-label={`Товары пользователя ${displayName}: ${user.productsCount} ${productsWord}`}
+                                                >
+                                                    {user.productsCount} {productsWord}
+                                                </Link>
+                                            ) : (
+                                                <>
+                                                    {user.productsCount} {productsWord}
+                                                </>
+                                            )}
                                         </div>
 
                                         <div className={styles.dateCell} role="gridcell">
