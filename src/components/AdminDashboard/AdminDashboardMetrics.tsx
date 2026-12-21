@@ -26,6 +26,13 @@ const DASHBOARD_METRIC_CARDS: DashboardMetricCardConfig[] = [
         icon: <UsersIcon />,
     },
     {
+        id: 'restrictions',
+        title: 'Баны и ограничения',
+        href: '/adminka/users?restriction=any',
+        icon: <ShieldUserIcon />,
+        staticDescription: 'Пользователей с активными ограничениями',
+    },
+    {
         id: 'products',
         title: 'Всего объявлений',
         href: '/adminka/products',
@@ -37,13 +44,6 @@ const DASHBOARD_METRIC_CARDS: DashboardMetricCardConfig[] = [
         href: '/adminka/products?status=pending',
         icon: <ClipboardClockIcon />,
         staticDescription: 'Ожидают проверки модератором',
-    },
-    {
-        id: 'restrictions',
-        title: 'Баны и ограничения',
-        href: '/adminka/users?restriction=any',
-        icon: <ShieldUserIcon />,
-        staticDescription: 'Пользователей с активными ограничениями',
     },
 ];
 
