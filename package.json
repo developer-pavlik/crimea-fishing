@@ -23,6 +23,7 @@
     "react": "19.2.8",
     "react-dom": "19.2.8",
     "react-hook-form": "^7.90.0",
+    "recharts": "^3.11.3",
     "swiper": "^14.2.0"
   },
   "devDependencies": {
