@@ -76,6 +76,7 @@ export async function updateModerationSettings(
       remoderateOnEdit: appSettings.remoderateOnEdit,
     });
 
+  revalidatePath("/adminka");
   revalidatePath("/adminka/products");
 
   return updated ?? { productModerationEnabled, remoderateOnEdit };

@@ -5,6 +5,7 @@ import { and, eq, gt, isNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { products, sessions, userRestrictions, users } from "@/db/schema";
 import { getAccessSession } from "@/lib/auth";
+import { getModerationSettings, type ModerationSettings } from "@/lib/moderation";
 
 export interface UserMetrics {
   total: number;
@@ -28,8 +29,25 @@ export interface DashboardMetrics {
   productsNewWeekly: number;
   productsNewCondition: number;
   productsUsedCondition: number;
+  productsApprovedModeration: number;
   productsPendingModeration: number;
+  productsRejectedModeration: number;
   restrictedUsers: number;
+}
+
+export interface DashboardDynamicsPoint {
+  date: string;
+  products: number;
+  users: number;
+}
+
+export interface DashboardSystemStatus {
+  moderation: ModerationSettings;
+  distribution: {
+    approved: number;
+    pending: number;
+    rejected: number;
+  };
 }
 
 const METRICS_ROLES = ["admin", "superadmin"];
@@ -63,6 +81,11 @@ async function hasSessionWithRoles(allowedRoles: readonly string[]) {
 async function hasMetricsAccess() {
   return hasSessionWithRoles(METRICS_ROLES);
 }
+
+/** Проверяет доступ к дашборду (moderator/admin/superadmin) с кэшированием на запрос. */
+const hasDashboardAccess = cache(async () =>
+  hasSessionWithRoles(DASHBOARD_METRICS_ROLES),
+);
 
 /**
  * Возвращает счётчики пользователей или null, если доступа нет / произошла ошибка.
@@ -133,7 +156,7 @@ export const getProductMetrics = cache(async (): Promise<ProductMetrics | null> 
  */
 export const getDashboardMetrics = cache(async (): Promise<DashboardMetrics | null> => {
   try {
-    if (!(await hasSessionWithRoles(DASHBOARD_METRICS_ROLES))) {
+    if (!(await hasDashboardAccess())) {
       return null;
     }
 
@@ -152,7 +175,9 @@ export const getDashboardMetrics = cache(async (): Promise<DashboardMetrics | nu
           newWeekly: sql<string>`count(*) filter (where ${products.createdAt} >= now() - interval '7 days')`,
           newCondition: sql<string>`count(*) filter (where ${products.condition} = 'new')`,
           usedCondition: sql<string>`count(*) filter (where ${products.condition} = 'used')`,
+          approvedModeration: sql<string>`count(*) filter (where ${products.moderationStatus} = 'approved')`,
           pendingModeration: sql<string>`count(*) filter (where ${products.moderationStatus} = 'pending')`,
+          rejectedModeration: sql<string>`count(*) filter (where ${products.moderationStatus} = 'rejected')`,
           activeSellers: sql<string>`count(distinct ${products.seller})`,
         })
         .from(products),
@@ -180,7 +205,9 @@ export const getDashboardMetrics = cache(async (): Promise<DashboardMetrics | nu
       productsNewWeekly: Number(productsRow.newWeekly),
       productsNewCondition: Number(productsRow.newCondition),
       productsUsedCondition: Number(productsRow.usedCondition),
+      productsApprovedModeration: Number(productsRow.approvedModeration),
       productsPendingModeration: Number(productsRow.pendingModeration),
+      productsRejectedModeration: Number(productsRow.rejectedModeration),
       restrictedUsers: Number(restrictionsRow.restrictedUsers),
     };
   } catch (error) {
@@ -188,3 +215,106 @@ export const getDashboardMetrics = cache(async (): Promise<DashboardMetrics | nu
     return null;
   }
 });
+
+/**
+ * Возвращает ежедневную динамику новых объявлений и пользователей
+ * за последние 30 календарных дней по Europe/Moscow (включая сегодня).
+ */
+export const getDashboardDynamics = cache(
+  async (): Promise<DashboardDynamicsPoint[] | null> => {
+    try {
+      if (!(await hasDashboardAccess())) {
+        return null;
+      }
+
+      const result = await db.execute<{
+        date: string;
+        products: number | string;
+        users: number | string;
+      }>(sql`
+        with bounds as (
+          select (now() at time zone 'Europe/Moscow')::date as today
+        ),
+        days as (
+          select generate_series(
+            (select today from bounds) - interval '29 days',
+            (select today from bounds),
+            interval '1 day'
+          )::date as day
+        ),
+        product_counts as (
+          select
+            (${products.createdAt} at time zone 'Europe/Moscow')::date as day,
+            count(*)::int as cnt
+          from ${products}
+          where ${products.createdAt} >= (
+            ((select today from bounds) - interval '29 days')::timestamp at time zone 'Europe/Moscow'
+          )
+          group by 1
+        ),
+        user_counts as (
+          select
+            (${users.createdAt} at time zone 'Europe/Moscow')::date as day,
+            count(*)::int as cnt
+          from ${users}
+          where ${users.createdAt} >= (
+            ((select today from bounds) - interval '29 days')::timestamp at time zone 'Europe/Moscow'
+          )
+          group by 1
+        )
+        select
+          to_char(d.day, 'YYYY-MM-DD') as date,
+          coalesce(p.cnt, 0)::int as products,
+          coalesce(u.cnt, 0)::int as users
+        from days d
+        left join product_counts p on p.day = d.day
+        left join user_counts u on u.day = d.day
+        order by d.day asc
+      `);
+
+      return result.rows.map((row) => ({
+        date: String(row.date),
+        products: Number(row.products),
+        users: Number(row.users),
+      }));
+    } catch (error) {
+      console.error("Failed to load dashboard dynamics", error);
+      return null;
+    }
+  },
+);
+
+/**
+ * Возвращает состояние модерации и распределение объявлений по статусам
+ * для блока «Состояние системы» на главной странице админ-панели.
+ */
+export const getDashboardSystemStatus = cache(
+  async (): Promise<DashboardSystemStatus | null> => {
+    try {
+      if (!(await hasDashboardAccess())) {
+        return null;
+      }
+
+      const [metrics, moderation] = await Promise.all([
+        getDashboardMetrics(),
+        getModerationSettings(),
+      ]);
+
+      if (!metrics) {
+        return null;
+      }
+
+      return {
+        moderation,
+        distribution: {
+          approved: metrics.productsApprovedModeration,
+          pending: metrics.productsPendingModeration,
+          rejected: metrics.productsRejectedModeration,
+        },
+      };
+    } catch (error) {
+      console.error("Failed to load dashboard system status", error);
+      return null;
+    }
+  },
+);

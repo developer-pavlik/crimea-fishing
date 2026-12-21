@@ -1,4 +1,11 @@
+import { Suspense } from 'react';
 import AdminDashboardMetrics from './AdminDashboardMetrics';
+import AdminDashboardDynamics, {
+    AdminDashboardDynamicsSkeleton,
+} from './AdminDashboardDynamics';
+import AdminDashboardSystemStatus, {
+    AdminDashboardSystemStatusSkeleton,
+} from './AdminDashboardSystemStatus';
 import styles from './AdminDashboard.module.scss';
 
 export default function AdminDashboard() {
@@ -11,6 +18,17 @@ export default function AdminDashboard() {
                 </p>
             </div>
             <AdminDashboardMetrics />
+            <section
+                className={styles.analyticsGrid}
+                aria-label="Динамика платформы и состояние системы"
+            >
+                <Suspense fallback={<AdminDashboardDynamicsSkeleton />}>
+                    <AdminDashboardDynamics />
+                </Suspense>
+                <Suspense fallback={<AdminDashboardSystemStatusSkeleton />}>
+                    <AdminDashboardSystemStatus />
+                </Suspense>
+            </section>
         </div>
     );
 }
