@@ -10,6 +10,8 @@ import {
 import {
     canManageModerationSettings,
     DEFAULT_ADMIN_PRODUCTS_SELLER,
+    DEFAULT_ADMIN_PRODUCTS_STATUS,
+    isAdminProductsStatusFilter,
 } from '@/types/admin-products';
 import styles from './AdminProducts.module.scss';
 
@@ -26,7 +28,10 @@ async function AdminModerationSettingsLoader() {
 }
 
 interface AdminProductsProps {
-    searchParams?: Promise<{ seller?: string | string[] }>;
+    searchParams?: Promise<{
+        seller?: string | string[];
+        status?: string | string[];
+    }>;
 }
 
 async function AdminProductsTableLoader({
@@ -40,16 +45,24 @@ async function AdminProductsTableLoader({
             ? rawSeller
             : DEFAULT_ADMIN_PRODUCTS_SELLER;
 
+    const rawStatus = resolvedSearchParams?.status;
+    const initialStatus =
+        typeof rawStatus === 'string' && isAdminProductsStatusFilter(rawStatus)
+            ? rawStatus
+            : DEFAULT_ADMIN_PRODUCTS_STATUS;
+
     const result = await getInitialAdminProductsPage({
         seller: initialSeller,
+        status: initialStatus,
     });
 
     return (
         <AdminProductsTable
-            key={initialSeller}
+            key={`${initialSeller}:${initialStatus}`}
             initialPage={result.ok ? result.page : null}
             initialStatusCounts={result.ok ? result.statusCounts : null}
             categories={result.ok ? result.categories : []}
+            initialStatus={initialStatus}
             initialSeller={initialSeller}
             initialSelectedSeller={result.ok ? result.selectedSeller : null}
         />

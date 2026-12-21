@@ -22,6 +22,7 @@ import {
     DEFAULT_ADMIN_USERS_ROLE,
     DEFAULT_ADMIN_USERS_SORT,
     DEFAULT_USER_NAME,
+    isAdminUsersRestrictionFilter,
     normalizeAdminUsersSearch,
     type AdminCurrentActor,
     type AdminUserRole,
@@ -371,7 +372,9 @@ export async function getAdminUsersPage({
     }
 }
 
-export async function getInitialAdminUsersPage(): Promise<
+export async function getInitialAdminUsersPage(options?: {
+    restriction?: AdminUsersRestrictionFilter;
+}): Promise<
     { ok: true; page: AdminUsersPage; actor: AdminCurrentActor } | { ok: false }
 > {
     try {
@@ -380,9 +383,15 @@ export async function getInitialAdminUsersPage(): Promise<
             return { ok: false };
         }
 
+        const restriction =
+            options?.restriction &&
+            isAdminUsersRestrictionFilter(options.restriction)
+                ? options.restriction
+                : DEFAULT_ADMIN_USERS_RESTRICTION;
+
         return {
             ok: true,
-            page: await getAdminUsersPage({ cursor: null }),
+            page: await getAdminUsersPage({ cursor: null, restriction }),
             actor: {
                 id: actorResult.actor.id,
                 role: actorResult.actor.role,

@@ -100,15 +100,38 @@ function waitForRetry(delay: number, signal: AbortSignal): Promise<boolean> {
     });
 }
 
+function syncRestrictionSearchParam(
+    nextRestriction: AdminUsersRestrictionFilter,
+) {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const url = new URL(window.location.href);
+    if (nextRestriction === DEFAULT_ADMIN_USERS_RESTRICTION) {
+        url.searchParams.delete('restriction');
+    } else {
+        url.searchParams.set('restriction', nextRestriction);
+    }
+
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+    }
+}
+
 export interface AdminUsersTableProps {
     initialPage: AdminUsersPage | null;
     currentActor?: AdminCurrentActor | null;
+    initialRestriction?: AdminUsersRestrictionFilter;
     isInitialLoading?: boolean;
 }
 
 export default function AdminUsersTable({
     initialPage,
     currentActor = null,
+    initialRestriction = DEFAULT_ADMIN_USERS_RESTRICTION,
     isInitialLoading = false,
 }: AdminUsersTableProps) {
     const [items, setItems] = useState<AdminUserGridItem[]>(
@@ -131,7 +154,7 @@ export default function AdminUsersTable({
 
     const [searchInput, setSearchInput] = useState('');
     const [restriction, setRestriction] = useState<AdminUsersRestrictionFilter>(
-        DEFAULT_ADMIN_USERS_RESTRICTION,
+        initialRestriction,
     );
     const [role, setRole] = useState<AdminUsersRoleFilter>(
         DEFAULT_ADMIN_USERS_ROLE,
@@ -149,7 +172,7 @@ export default function AdminUsersTable({
     const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const appliedQueryRef = useRef<QueryState>({
         search: '',
-        restriction: DEFAULT_ADMIN_USERS_RESTRICTION,
+        restriction: initialRestriction,
         role: DEFAULT_ADMIN_USERS_ROLE,
         sort: DEFAULT_ADMIN_USERS_SORT,
     });
@@ -397,6 +420,7 @@ export default function AdminUsersTable({
         }
         clearPendingSearch();
         setRestriction(value);
+        syncRestrictionSearchParam(value);
         void fetchPage(
             {
                 search: normalizeAdminUsersSearch(searchInput),
@@ -463,6 +487,7 @@ export default function AdminUsersTable({
         setRestriction(DEFAULT_ADMIN_USERS_RESTRICTION);
         setRole(DEFAULT_ADMIN_USERS_ROLE);
         setSort(DEFAULT_ADMIN_USERS_SORT);
+        syncRestrictionSearchParam(DEFAULT_ADMIN_USERS_RESTRICTION);
 
         if (isAlreadyDefault) {
             return;

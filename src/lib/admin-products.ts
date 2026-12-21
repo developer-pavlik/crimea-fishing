@@ -17,6 +17,7 @@ import {
     DEFAULT_ADMIN_PRODUCTS_STATUS,
     MAX_MODERATION_REASON_LENGTH,
     UNCATEGORIZED_CATEGORY_FILTER,
+    isAdminProductsStatusFilter,
     normalizeAdminProductsSearch,
     type AdminModerationSettingsData,
     type AdminProductCategoryOption,
@@ -568,6 +569,7 @@ async function getAdminProductSellerOption(
 
 export async function getInitialAdminProductsPage(options?: {
     seller?: string;
+    status?: AdminProductsStatusFilter;
 }): Promise<
     | {
           ok: true;
@@ -590,9 +592,14 @@ export async function getInitialAdminProductsPage(options?: {
                 ? options.seller
                 : DEFAULT_ADMIN_PRODUCTS_SELLER;
 
+        const status =
+            options?.status && isAdminProductsStatusFilter(options.status)
+                ? options.status
+                : DEFAULT_ADMIN_PRODUCTS_STATUS;
+
         const [page, statusCounts, categoryOptions, selectedSeller] =
             await Promise.all([
-                getAdminProductsPage({ cursor: null, seller }),
+                getAdminProductsPage({ cursor: null, seller, status }),
                 getAdminProductStatusCounts(),
                 getAdminProductCategories(),
                 seller !== DEFAULT_ADMIN_PRODUCTS_SELLER

@@ -137,10 +137,30 @@ function syncSellerSearchParam(nextSeller: string) {
     }
 }
 
+function syncStatusSearchParam(nextStatus: AdminProductsStatusFilter) {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const url = new URL(window.location.href);
+    if (nextStatus === DEFAULT_ADMIN_PRODUCTS_STATUS) {
+        url.searchParams.delete('status');
+    } else {
+        url.searchParams.set('status', nextStatus);
+    }
+
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+    }
+}
+
 export interface AdminProductsTableProps {
     initialPage: AdminProductsPage | null;
     initialStatusCounts?: AdminProductStatusCounts | null;
     categories?: AdminProductCategoryOption[];
+    initialStatus?: AdminProductsStatusFilter;
     initialSeller?: string;
     initialSelectedSeller?: AdminUserGridItem | null;
     isInitialLoading?: boolean;
@@ -150,6 +170,7 @@ export default function AdminProductsTable({
     initialPage,
     initialStatusCounts = null,
     categories = [],
+    initialStatus = DEFAULT_ADMIN_PRODUCTS_STATUS,
     initialSeller = DEFAULT_ADMIN_PRODUCTS_SELLER,
     initialSelectedSeller = null,
     isInitialLoading = false,
@@ -178,7 +199,7 @@ export default function AdminProductsTable({
 
     const [searchInput, setSearchInput] = useState('');
     const [status, setStatus] = useState<AdminProductsStatusFilter>(
-        DEFAULT_ADMIN_PRODUCTS_STATUS,
+        initialStatus,
     );
     const [seller, setSeller] = useState<string>(initialSeller);
     const [selectedSeller, setSelectedSeller] =
@@ -213,7 +234,7 @@ export default function AdminProductsTable({
     const searchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const appliedQueryRef = useRef<QueryState>({
         search: '',
-        status: DEFAULT_ADMIN_PRODUCTS_STATUS,
+        status: initialStatus,
         seller: initialSeller,
         category: DEFAULT_ADMIN_PRODUCTS_CATEGORY,
         condition: DEFAULT_ADMIN_PRODUCTS_CONDITION,
@@ -456,6 +477,7 @@ export default function AdminProductsTable({
         }
         clearPendingSearch();
         setStatus(nextStatus);
+        syncStatusSearchParam(nextStatus);
         void fetchPage(
             {
                 search: normalizeAdminProductsSearch(searchInput),

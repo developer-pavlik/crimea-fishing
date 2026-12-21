@@ -8,7 +8,10 @@ export const metadata: Metadata = {
 export default function AdminProductsPage({
     searchParams,
 }: {
-    searchParams: Promise<{ seller?: string | string[] }>;
+    searchParams: Promise<{
+        seller?: string | string[];
+        status?: string | string[];
+    }>;
 }) {
     return <AdminProducts searchParams={searchParams} />;
 }
