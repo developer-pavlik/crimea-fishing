@@ -1,7 +1,12 @@
+import path from "path";
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   allowedDevOrigins: ["fishing-market-riba.com"],
+  sassOptions: {
+    loadPaths: [path.join(process.cwd(), "src/styles")],
+    additionalData: `@use "variables" as *;`,
+  },
   turbopack: {
     rules: {
       "*.svg": {
