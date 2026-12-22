@@ -3,9 +3,11 @@ import Image from 'next/image';
 import { eq } from 'drizzle-orm';
 import UserIcon from '../../../public/icons/user.svg';
 import GearIcon from '../../../public/icons/gear.svg';
+import PlusIcon from '../../../public/icons/plus.svg';
 import { db } from '@/db';
 import { users } from '@/db/schema';
 import { getAccessSession } from '@/lib/auth';
+import { Button } from '@/components/ui/Button/Button';
 import styles from './Header.module.scss';
 import Search from '../Search/Search';
 import ProductCategoriesMenu from '../ProductCategoriesMenu/ProductCategoriesMenu';
@@ -31,20 +33,31 @@ const Header = async () => {
                     <ProductCategoriesMenu />
                     <Search />
                     {session && (
-                        <Link className={styles.personalAccount} href="/profile">
-                            {avatarUrl ? (
-                                <Image
-                                    src={avatarUrl}
-                                    alt="Аватар пользователя"
-                                    className={styles.avatar}
-                                    width={54}
-                                    height={54}
-                                    unoptimized
-                                />
-                            ) : (
-                                <UserIcon className={styles.userIcon} />
-                            )}
-                        </Link>
+                        <div className={styles.actions}>
+                            <Button
+                                asLink
+                                href="/products/add"
+                                view="accent"
+                                className={styles.addProductLink}
+                            >
+                                <PlusIcon className={styles.plusIcon} aria-hidden="true" />
+                                <span>Добавить товар</span>
+                            </Button>
+                            <Link className={styles.personalAccount} href="/profile">
+                                {avatarUrl ? (
+                                    <Image
+                                        src={avatarUrl}
+                                        alt="Аватар пользователя"
+                                        className={styles.avatar}
+                                        width={54}
+                                        height={54}
+                                        unoptimized
+                                    />
+                                ) : (
+                                    <UserIcon className={styles.userIcon} />
+                                )}
+                            </Link>
+                        </div>
                     )}
                     {session && isAdmin && (
                         <Link className={styles.adminLink} href="/adminka">

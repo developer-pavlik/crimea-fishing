@@ -1,34 +1,54 @@
 .links {
-    display: flex;
-    gap: 16px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 4px;
+    border-radius: 14px;
+    background: #e8eef3;
+
+    @media (max-width: 640px) {
+        width: 100%;
+    }
 }
 
 .link {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    border-radius: 24px;
-    min-height: 44px;
-    padding: 0 24px;
-    font-size: 16px;
-    text-decoration: none;
-    background: #90a6b7;
-    color: #fff;
-    font-weight: 600;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 10px;
     font-size: 14px;
-    text-transform: uppercase;
+    font-weight: 500;
+    line-height: 1;
+    color: #526470;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
 
     &:hover {
-        background: #a3b7c5 ;
+        color: #14242c;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary-btn-color);
+        outline-offset: -2px;
     }
 
     &_active {
-        background: #4d6575;
+        background: #ffffff;
+        color: #14242c;
+        font-weight: 600;
+        box-shadow: 0 1px 3px rgba(20, 36, 44, 0.08), 0 1px 2px rgba(20, 36, 44, 0.04);
 
         &:hover {
-            background: #4d6575;
+            background: #ffffff;
+            color: #14242c;
         }
     }
 
-    
+    @media (max-width: 640px) {
+        flex: 1;
+        padding: 0 12px;
+    }
 }

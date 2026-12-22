@@ -5,11 +5,12 @@
     color: #16364a;
     text-decoration: none;
     flex-shrink: 0;
+    margin-right: 8px;
 }
 
 .logoImg {
-    width: 64px;
-    height: 64px;
+    width: 52px;
+    height: 52px;
     object-fit: contain;
 }
 
@@ -20,15 +21,15 @@
 }
 
 .title {
-    font-size: 20px;
+    font-size: 18px;
     font-weight: 700;
     white-space: nowrap;
 }
 
 .subtitle {
-    margin-top: 6px;
+    margin-top: 2px;
     color: #31a5d9;
-    font-size: 14px;
+    font-size: 13px;
     font-weight: 500;
     white-space: nowrap;
 }

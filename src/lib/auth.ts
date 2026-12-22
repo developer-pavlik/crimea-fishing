@@ -10,7 +10,10 @@ import { sessions } from "@/db/schema";
 export const ACCESS_COOKIE_NAME = "access_token";
 export const REFRESH_COOKIE_NAME = "refresh_token";
 export const ACCESS_TOKEN_TTL_SECONDS = 15 * 60;
+export const ACCESS_TOKEN_REFRESH_BUFFER_SECONDS = 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60;
+const REFRESH_ROTATION_GRACE_MS = 2 * 60 * 1000;
+const MAX_CACHED_ROTATIONS = 1_000;
 
 const TOKEN_ISSUER = "crimea-fishing";
 const TOKEN_AUDIENCE = "crimea-fishing-web";
@@ -19,6 +22,12 @@ const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3
 export interface AuthSessionClaims {
   userId: string;
   sessionId: string;
+}
+
+export interface AccessTokenStatus {
+  valid: boolean;
+  shouldRefresh: boolean;
+  claims: AuthSessionClaims | null;
 }
 
 export interface TokenPair {
@@ -31,6 +40,58 @@ export interface TokenPair {
 export type RefreshTokenRotationResult =
   | { success: true; tokens: TokenPair }
   | { success: false; error: "invalid_refresh_token" | "session_expired" | "refresh_token_reused" };
+
+interface CachedRotation {
+  sessionId: string;
+  userId: string;
+  tokens: TokenPair;
+  expiresAt: number;
+}
+
+interface AuthRotationState {
+  inFlight: Map<string, Promise<RefreshTokenRotationResult>>;
+  recent: Map<string, CachedRotation>;
+}
+
+const AUTH_ROTATION_STATE_KEY = Symbol.for("cf.authRotationState");
+
+function getAuthRotationState(): AuthRotationState {
+  const globalState = globalThis as typeof globalThis & {
+    [AUTH_ROTATION_STATE_KEY]?: AuthRotationState;
+  };
+
+  globalState[AUTH_ROTATION_STATE_KEY] ??= {
+    inFlight: new Map(),
+    recent: new Map(),
+  };
+
+  return globalState[AUTH_ROTATION_STATE_KEY];
+}
+
+function pruneRecentRotations(recent: Map<string, CachedRotation>, nowMs: number) {
+  for (const [key, entry] of recent) {
+    if (entry.expiresAt <= nowMs) {
+      recent.delete(key);
+    }
+  }
+
+  while (recent.size > MAX_CACHED_ROTATIONS) {
+    const oldestKey = recent.keys().next().value;
+    if (!oldestKey) {
+      break;
+    }
+    recent.delete(oldestKey);
+  }
+}
+
+function clearCachedRotationsForSession(sessionId: string) {
+  const { recent } = getAuthRotationState();
+  for (const [key, entry] of recent) {
+    if (entry.sessionId === sessionId) {
+      recent.delete(key);
+    }
+  }
+}
 
 let telegramJwks: ReturnType<typeof createRemoteJWKSet> | undefined;
 
@@ -154,11 +215,11 @@ export async function createTokenPair(userId: string, sessionId: string): Promis
   };
 }
 
-async function verifyAppToken(
+async function verifyAppTokenWithExpiry(
   token: string | undefined,
   tokenUse: "access" | "refresh",
   allowExpired = false,
-): Promise<AuthSessionClaims | null> {
+): Promise<(AuthSessionClaims & { exp: number }) | null> {
   if (!token || token.length > 8_192) {
     return null;
   }
@@ -183,12 +244,13 @@ async function verifyAppToken(
       typeof payload.sub !== "string" ||
       !UUID_PATTERN.test(payload.sub) ||
       typeof payload.sessionId !== "string" ||
-      !UUID_PATTERN.test(payload.sessionId)
+      !UUID_PATTERN.test(payload.sessionId) ||
+      typeof payload.exp !== "number"
     ) {
       return null;
     }
 
-    return { userId: payload.sub, sessionId: payload.sessionId };
+    return { userId: payload.sub, sessionId: payload.sessionId, exp: payload.exp };
   } catch (error) {
     if (error instanceof errors.JOSEError) {
       return null;
@@ -198,24 +260,82 @@ async function verifyAppToken(
   }
 }
 
+async function verifyAppToken(
+  token: string | undefined,
+  tokenUse: "access" | "refresh",
+  allowExpired = false,
+): Promise<AuthSessionClaims | null> {
+  const verified = await verifyAppTokenWithExpiry(token, tokenUse, allowExpired);
+
+  if (!verified) {
+    return null;
+  }
+
+  return { userId: verified.userId, sessionId: verified.sessionId };
+}
+
 export function verifyAccessToken(token: string | undefined) {
   return verifyAppToken(token, "access");
+}
+
+export async function getAccessTokenStatus(token: string | undefined): Promise<AccessTokenStatus> {
+  const verified = await verifyAppTokenWithExpiry(token, "access");
+
+  if (!verified) {
+    return { valid: false, shouldRefresh: true, claims: null };
+  }
+
+  const nowSeconds = Math.floor(Date.now() / 1000);
+  const shouldRefresh = verified.exp - nowSeconds <= ACCESS_TOKEN_REFRESH_BUFFER_SECONDS;
+
+  return {
+    valid: true,
+    shouldRefresh,
+    claims: { userId: verified.userId, sessionId: verified.sessionId },
+  };
 }
 
 export function verifyRefreshToken(token: string | undefined, allowExpired = false) {
   return verifyAppToken(token, "refresh", allowExpired);
 }
 
-export async function rotateRefreshToken(
-  refreshToken: string | undefined,
+async function performRefreshTokenRotation(
+  refreshToken: string,
+  tokenHash: string,
+  claims: AuthSessionClaims,
 ): Promise<RefreshTokenRotationResult> {
-  const claims = await verifyRefreshToken(refreshToken);
+  const { recent } = getAuthRotationState();
+  const now = new Date();
+  const nowMs = now.getTime();
+  const cached = recent.get(tokenHash);
 
-  if (!refreshToken || !claims) {
-    return { success: false, error: "invalid_refresh_token" };
+  if (cached) {
+    if (
+      cached.expiresAt > nowMs &&
+      cached.sessionId === claims.sessionId &&
+      cached.userId === claims.userId
+    ) {
+      const [activeSession] = await db
+        .select({ id: sessions.id })
+        .from(sessions)
+        .where(
+          and(
+            eq(sessions.id, claims.sessionId),
+            eq(sessions.userId, claims.userId),
+            eq(sessions.refreshTokenHash, cached.tokens.refreshTokenHash),
+            gt(sessions.expiresAt, now),
+          ),
+        )
+        .limit(1);
+
+      if (activeSession) {
+        return { success: true, tokens: cached.tokens };
+      }
+    }
+
+    recent.delete(tokenHash);
   }
 
-  const now = new Date();
   const [session] = await db
     .select({ refreshTokenHash: sessions.refreshTokenHash })
     .from(sessions)
@@ -257,7 +377,44 @@ export async function rotateRefreshToken(
     return { success: false, error: "refresh_token_reused" };
   }
 
+  clearCachedRotationsForSession(claims.sessionId);
+  const completedAtMs = Date.now();
+  pruneRecentRotations(recent, completedAtMs);
+  recent.set(tokenHash, {
+    sessionId: claims.sessionId,
+    userId: claims.userId,
+    tokens,
+    expiresAt: completedAtMs + REFRESH_ROTATION_GRACE_MS,
+  });
+
   return { success: true, tokens };
+}
+
+export async function rotateRefreshToken(
+  refreshToken: string | undefined,
+): Promise<RefreshTokenRotationResult> {
+  const claims = await verifyRefreshToken(refreshToken);
+
+  if (!refreshToken || !claims) {
+    return { success: false, error: "invalid_refresh_token" };
+  }
+
+  const tokenHash = hashRefreshToken(refreshToken);
+  const { inFlight } = getAuthRotationState();
+  const existing = inFlight.get(tokenHash);
+
+  if (existing) {
+    return existing;
+  }
+
+  const rotationPromise = performRefreshTokenRotation(refreshToken, tokenHash, claims).finally(
+    () => {
+      inFlight.delete(tokenHash);
+    },
+  );
+
+  inFlight.set(tokenHash, rotationPromise);
+  return rotationPromise;
 }
 
 export async function getAccessSession() {
@@ -300,6 +457,8 @@ export async function deleteSessionForLogout(
   claims: AuthSessionClaims,
   refreshToken?: string,
 ) {
+  clearCachedRotationsForSession(claims.sessionId);
+
   if (refreshToken) {
     await db
       .delete(sessions)

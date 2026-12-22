@@ -55,6 +55,19 @@
         }
     }
 
+    &_accent {
+        background: var(--accent-btn-color);
+        color: #FFFFFF;
+
+        &:hover {
+            background: var(--accent-btn-hover-color);
+        }
+
+        &:active {
+            background: var(--accent-btn-active-color);
+        }
+    }
+
 
     &_loading {
         .content {

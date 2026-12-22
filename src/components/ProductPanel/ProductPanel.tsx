@@ -1,27 +1,15 @@
-import PlusIcon from '../../../public/icons/plus.svg';
-import Link from 'next/link';
-import { getAccessSession } from '@/lib/auth';
 import ProductPanelNavigation from '../ProductPanelNavigation/ProductPanelNavigation';
 import styles from './ProductPanel.module.scss';
 
-const ProductPanel = async () => {
-    const session = await getAccessSession();
-
+const ProductPanel = () => {
     return (
         <div className={styles.panelWrapper}>
             <div className={styles.panel}>
+                <h1 className={styles.title}>Лента объявлений</h1>
                 <ProductPanelNavigation />
-                {session && (
-                    <div className={styles.addProuctLinkWrapper}>
-                        <Link className={styles.addProuctLink} href='/products/add'>
-                            <PlusIcon className={styles.plusIcon} />
-                            <span>Добавить товар</span>
-                        </Link>
-                    </div>
-                )}
             </div>
         </div>
     );
 };
 
-export default ProductPanel
+export default ProductPanel;
