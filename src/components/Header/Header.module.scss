@@ -2,6 +2,8 @@
     position: sticky;
     top: 0;
     z-index: 4;
+    box-shadow: 0 0 12px #e5e2e2;
+    background: #fff;
 }
 
 .inner {
@@ -10,10 +12,7 @@
     justify-content: space-between;
     align-items: center;
     gap: 24px;
-    background: #fff;
-    border-radius: 0 0 24px 24px;
-    padding: 8px 24px;
-    box-shadow: 0 0 12px #e5e2e2;
+    padding: 8px 0;
     position: relative;
 }
 
