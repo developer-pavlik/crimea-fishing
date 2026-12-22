@@ -3,7 +3,7 @@ import Image from 'next/image';
 import { eq } from 'drizzle-orm';
 import UserIcon from '../../../public/icons/user.svg';
 import GearIcon from '../../../public/icons/gear.svg';
-import PlusIcon from '../../../public/icons/plus.svg';
+import PlusIcon from '../../../public/icons/box-plus.svg';
 import { db } from '@/db';
 import { users } from '@/db/schema';
 import { getAccessSession } from '@/lib/auth';
@@ -29,7 +29,7 @@ const Header = async () => {
         <header className={styles.header}>
             <div className='container'>
                 <div className={styles.inner}>
-                    <Logo />
+                    <Logo className='headerLogo'/>
                     <ProductCategoriesMenu />
                     <Search />
                     {session && (
@@ -41,7 +41,7 @@ const Header = async () => {
                                 className={styles.addProductLink}
                             >
                                 <PlusIcon className={styles.plusIcon} aria-hidden="true" />
-                                <span>Добавить товар</span>
+                                <span className={styles.addProductText}>Добавить товар</span>
                             </Button>
                             <Link className={styles.personalAccount} href="/profile">
                                 {avatarUrl ? (

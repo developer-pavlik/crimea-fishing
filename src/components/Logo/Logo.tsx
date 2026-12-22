@@ -1,15 +1,17 @@
 import Image from 'next/image';
 import Link from 'next/link';
+import cn from 'clsx';
 import logo from '../../../public/logo.png';
 import styles from './Logo.module.scss';
 
 type LogoProps = {
     isAdmin?: boolean;
+    className?: string;
 };
 
-const Logo = ({ isAdmin = false }: LogoProps) => (
+const Logo = ({ isAdmin = false, className }: LogoProps) => (
     <Link
-        className={styles.logo}
+        className={cn(styles.logo, className)}
         href={isAdmin ? '/adminka' : '/'}
         aria-label={isAdmin ? 'Админ-панель — на главную' : 'Fishing Market — главная'}
     >

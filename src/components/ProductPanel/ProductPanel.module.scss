@@ -41,7 +41,7 @@
     z-index: 2;
     background: #f5f7fa;
 
-    @media (max-width: 768px) {
+    @media (max-width: $breakpoint-mobile) {
         flex-wrap: wrap;
         gap: 12px;
     }
@@ -55,7 +55,7 @@
     letter-spacing: -0.02em;
     color: #14242c;
 
-    @media (max-width: 768px) {
+    @media (max-width: $breakpoint-mobile) {
         font-size: 22px;
     }
 }

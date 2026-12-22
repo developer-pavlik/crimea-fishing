@@ -29,6 +29,10 @@ a.addProductLink {
     white-space: nowrap;
     flex-shrink: 0;
 
+    @media (max-width: $breakpoint-tablet) {
+        padding: 0 12px 0 16px;
+    }
+
     > span {
         display: flex;
         align-items: center;
@@ -37,9 +41,15 @@ a.addProductLink {
 }
 
 .plusIcon {
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     flex-shrink: 0;
+}
+
+.addProductText {
+    @media (max-width: $breakpoint-tablet) {
+        display: none;
+    }
 }
 
 .personalAccount {

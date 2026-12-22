@@ -5,7 +5,16 @@
     color: #16364a;
     text-decoration: none;
     flex-shrink: 0;
-    margin-right: 8px;
+    
+    &:global(.headerLogo) {
+        margin-right: 8px;
+
+        .text { 
+            @media (max-width: $breakpoint-tablet) {
+                display: none;
+            }
+        }
+    }
 }
 
 .logoImg {
