@@ -4,6 +4,7 @@ import { type MouseEvent, type ReactNode, useCallback, useEffect, useId, useRef,
 import cn from "clsx";
 import { Button } from "@/components/ui/Button/Button";
 import MenuIcon from "../../../public/icons/category.svg";
+import { useProductCategoriesMenu } from "./ProductCategoriesMenuContext";
 import styles from "./ProductCategoriesMenu.module.scss";
 
 type Props = {
@@ -11,11 +12,27 @@ type Props = {
 };
 
 const ProductCategoriesMenuToggle = ({ children }: Props) => {
-    const [isOpen, setIsOpen] = useState(false);
-    const menuId = useId();
+    const context = useProductCategoriesMenu();
+    const [localIsOpen, setLocalIsOpen] = useState(false);
+    const localMenuId = useId();
     const containerRef = useRef<HTMLDivElement>(null);
 
-    const close = useCallback(() => setIsOpen(false), []);
+    const isOpen = context ? context.isOpen : localIsOpen;
+    const menuId = context ? context.menuId : localMenuId;
+    const close = useCallback(() => {
+        if (context) {
+            context.close();
+        } else {
+            setLocalIsOpen(false);
+        }
+    }, [context]);
+    const toggle = useCallback(() => {
+        if (context) {
+            context.toggle();
+        } else {
+            setLocalIsOpen((value) => !value);
+        }
+    }, [context]);
 
     useEffect(() => {
         if (!isOpen) return;
@@ -38,21 +55,22 @@ const ProductCategoriesMenuToggle = ({ children }: Props) => {
 
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
-                setIsOpen(false);
+                close();
                 getButton()?.focus();
                 return;
             }
 
             const links = getLinks();
             const button = getButton();
-            if (!button || links.length === 0) return;
+            if (links.length === 0) return;
 
             const active = document.activeElement;
             const index = links.findIndex((link) => link === active);
 
-            // Focus trap: Tab циклически ходит по кнопке и пунктам меню
+            // Focus trap: Tab циклически ходит по видимой кнопке и пунктам меню
             if (event.key === "Tab") {
-                const order: HTMLElement[] = [button, ...links];
+                const isButtonVisible = !!button && button.offsetParent !== null;
+                const order: HTMLElement[] = isButtonVisible ? [button, ...links] : [...links];
                 const current = order.findIndex((el) => el === active);
                 const next = event.shiftKey
                     ? (current <= 0 ? order.length - 1 : current - 1)
@@ -94,7 +112,7 @@ const ProductCategoriesMenuToggle = ({ children }: Props) => {
 
         document.addEventListener("keydown", handleKeyDown);
         return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [isOpen]);
+    }, [isOpen, close]);
 
     const handleMenuClick = (event: MouseEvent<HTMLElement>) => {
         if ((event.target as HTMLElement).closest("a")) {
@@ -111,7 +129,7 @@ const ProductCategoriesMenuToggle = ({ children }: Props) => {
                 aria-expanded={isOpen}
                 aria-controls={menuId}
                 aria-haspopup="true"
-                onClick={() => setIsOpen((value) => !value)}
+                onClick={toggle}
             >
                 <span>Каталог</span>
                 <MenuIcon className={styles.menuIcon} aria-hidden="true" />

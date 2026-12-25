@@ -1,5 +1,9 @@
 .footer {
     background: #f1f1f1;
+
+    @media (max-width: $breakpoint-mobile) {
+        padding-bottom: calc(84px + env(safe-area-inset-bottom));
+    }
 }
 
 .inner {

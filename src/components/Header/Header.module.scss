@@ -4,6 +4,10 @@
     z-index: 4;
     box-shadow: 0 0 12px #e5e2e2;
     background: #fff;
+
+    @media (max-width: $breakpoint-mobile) {
+       border-radius: 0 0 20px 20px;
+    }
 }
 
 .inner {
