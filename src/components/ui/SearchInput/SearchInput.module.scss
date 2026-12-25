@@ -16,8 +16,13 @@ button.searchButton {
     position: absolute;
     right: 0;
     top: 0;
+
+    @media (max-width: $breakpoint-mobile) {
+       padding: 0 16px;
+    }
 }
 
 .searchInput input{
-    background: #fbfbfb;
+    background: #F4F7FA;
+    border: 1px solid #E2E8F0;
 }

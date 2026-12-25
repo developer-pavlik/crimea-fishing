@@ -38,7 +38,11 @@ export default async function AdBanners() {
 
             <article className={styles.secondaryBanner}>
                 {smallSlides.length > 0 ? (
-                    <BannerSlider banners={smallSlides} sizes="30vw" />
+                    <BannerSlider
+                        banners={smallSlides}
+                        sizes="(max-width: 480px) 44vw, (max-width: 768px) 32vw, 30vw"
+                        variant="square"
+                    />
                 ) : (
                     <div className={styles.placeholder} aria-hidden="true" />
                 )}

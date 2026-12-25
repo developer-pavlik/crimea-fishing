@@ -4,6 +4,10 @@
     z-index: 2;
     background: #f5f7fa;
 
+    @media (max-width: $breakpoint-mobile) {
+        top: 84px;
+    }
+
     &:before {
         content: '';
         position: absolute;
@@ -56,6 +60,6 @@
     color: #14242c;
 
     @media (max-width: $breakpoint-mobile) {
-        font-size: 22px;
+        font-size: 19px;
     }
 }

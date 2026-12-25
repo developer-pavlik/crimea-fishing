@@ -9,6 +9,10 @@
     &:global(.headerLogo) {
         margin-right: 8px;
 
+        @media (max-width: $breakpoint-mobile) {
+            margin-right: 16px;
+        }
+
         .text { 
             @media (max-width: $breakpoint-tablet) {
                 display: none;

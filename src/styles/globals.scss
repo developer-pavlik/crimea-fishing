@@ -35,6 +35,14 @@ body {
 .main {
   flex-grow: 1;
   margin: 24px 0;
+
+  @media (max-width: $breakpoint-mobile) {
+    margin: 16px 0;
+  }
+
+  @media (max-width: 480px) {
+    margin: 12px 0;
+  }  
 }
 
 .container {
@@ -43,7 +51,7 @@ body {
   padding: 0 16px;
 
   @media (max-width: $breakpoint-mobile) {
-    padding: 0 20px;
+    padding: 0 12px;
   }
 }
 

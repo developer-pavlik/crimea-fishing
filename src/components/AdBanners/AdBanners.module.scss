@@ -5,6 +5,14 @@
     width: 100%;
     position: relative;
     z-index: 3;
+
+    @media (max-width: $breakpoint-mobile) {
+        grid-template-columns: 1fr;
+    } 
+
+    @media (max-width: 480px) {
+         gap: 8px;
+    }   
 }
 
 .featuredBanner,
@@ -15,6 +23,10 @@
     border-radius: 24px;
     color: #fff;
     overflow: hidden;
+
+    @media (max-width: $breakpoint-mobile) {
+       border-radius: 16px;
+    }
 }
 
 .featuredBanner {
@@ -26,6 +38,21 @@
 .secondaryBanner {
     min-height: 100%;
     background: #EEF2F5;
+
+    @media (max-width: $breakpoint-mobile) {
+        min-height: 0;
+        margin: 0 -12px;
+        border-radius: 0;
+        background: transparent;
+        overflow: hidden;
+
+        .placeholder {
+            aspect-ratio: 1 / 1;
+            width: auto;
+            margin: 0 12px;
+            border-radius: 16px;
+        }
+    }
 }
 
 .placeholder {

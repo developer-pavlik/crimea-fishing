@@ -73,6 +73,14 @@
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     color: #242424;
+
+    @media (max-width: $breakpoint-mobile) {
+         font-size: 14px;
+    }
+
+    @media (max-width: 480px) {
+         font-size: 13px;
+    }
 }
 
 .sellerRow {
@@ -137,6 +145,14 @@
     font-weight: 700;
     color: var(--price-color);
     margin-top: auto;
+
+    @media (max-width: $breakpoint-mobile) {
+        font-size: 16px;
+    }
+
+    @media (max-width: 480px) {
+        font-size: 15px;
+    }
 }
 
 .slider {
@@ -184,6 +200,14 @@
     width: 85px;
     height: auto;
     margin-top: auto;
+
+    @media (max-width: $breakpoint-mobile) {
+         width: 80px;
+    }
+
+    @media (max-width: 480px) {
+        width: 72px;
+    }
 }
 
 .topBadges {

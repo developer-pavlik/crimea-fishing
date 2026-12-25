@@ -6,7 +6,7 @@
     border-radius: 14px;
     background: #e8eef3;
 
-    @media (max-width: 640px) {
+    @media (max-width: $breakpoint-mobile) {
         width: 100%;
     }
 }
@@ -47,7 +47,7 @@
         }
     }
 
-    @media (max-width: 640px) {
+    @media (max-width: $breakpoint-mobile) {
         flex: 1;
         padding: 0 12px;
     }
