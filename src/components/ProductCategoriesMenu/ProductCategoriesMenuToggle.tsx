@@ -123,7 +123,7 @@ const ProductCategoriesMenuToggle = ({ children }: Props) => {
     return (
         <div ref={containerRef} className={styles.productCategoriesMenu}>
             <Button
-                className={styles.button}
+                className={cn(styles.button, 'catalogButton')}
                 type="button"
                 view="primary"
                 aria-expanded={isOpen}

@@ -11,6 +11,17 @@
     border-radius: 12px;
     overflow: hidden;
     
+    @media (max-width: $breakpoint-mobile) {
+        position: fixed;
+        inset: 68px 0 auto;
+        width: 100%;
+        max-height: calc(100% - 148px);
+        overflow-y: auto;
+        border-radius: 0;
+        border-top: 1px solid #F0F2F5;
+        box-sizing: border-box;
+        padding: 0 12px;
+    }
 }
 
 .searchDropdownBackdrop {
@@ -18,6 +29,44 @@
     inset: 0;
     z-index: 1;
     background: rgba(15, 18, 24, 0.56);
+
+    @media (max-width: $breakpoint-mobile) {
+       background: #fff;
+    }
+}
+
+.searchDropdownHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px 4px;
+}
+
+.searchDropdownTitle {
+    font-size: 13px;
+    font-weight: 500;
+    color: #8a8f98;
+}
+
+.searchDropdownClear {
+    border: 0;
+    background: none;
+    padding: 4px 6px;
+    margin-right: -6px;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--primary-btn-color);
+    cursor: pointer;
+
+    &:hover {
+        color: var(--primary-btn-hover-color);
+    }
+
+    &:active {
+        background: rgba(49, 165, 217, 0.1);
+    }
 }
 
 .searchDropdownList {
@@ -41,6 +90,10 @@
 
 :global(body):has(.searchDropdown) {
     overflow: hidden;
+
+    :global(.catalogButton) {
+        z-index: 1;
+    }
 }
 
 .searchDropdownItem {
@@ -54,7 +107,16 @@
     }
 }
 
+.searchDropdownIcon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    color: #8a8f98;
+}
+
 .searchDropdownText {
+    flex: 1;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

@@ -6,7 +6,9 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import styles from './Search.module.scss'
 import SearchInput from '../ui/SearchInput/SearchInput';
 import SearchDropdown from '../SearchDropdown/SearchDropdown';
+import { Button } from '../ui/Button/Button';
 import { useSearchHistory } from '@/hooks/useSearchHistory';
+import LeftArrowIcon from '../../../public/icons/left-arrow.svg';
 
 const MIN_SUGGEST_LENGTH = 2;
 const DEBOUNCE_MS = 250;
@@ -20,7 +22,7 @@ const Search = () => {
     const [open, setOpen] = useState(false);
     const [activeIndex, setActiveIndex] = useState(-1);
     const [suggestions, setSuggestions] = useState<string[]>([]);
-    const { history, add, remove } = useSearchHistory();
+    const { history, add, remove, clear } = useSearchHistory();
 
     // Синхронизируем поле с ?q= при навигации.
     if (urlQuery !== lastUrlQuery) {
@@ -117,13 +119,26 @@ const Search = () => {
                 aria-autocomplete="list"
                 aria-activedescendant={showDropdown && activeIndex >= 0 ? `${listId}-${activeIndex}` : undefined}
             />
+            
+            {showDropdown && (
+                <Button
+                className={styles.backButton}
+                type="button"
+                view="secondary"
+                onClick={close}
+                >
+                    <LeftArrowIcon  className={styles.leftArrow} />
+                </Button>
+            )}
             {showDropdown && (
                 <SearchDropdown
                     id={listId}
+                    title={!trimmed ? 'Недавние запросы' : undefined}
                     items={items}
                     activeIndex={activeIndex}
                     onSelect={submit}
                     onRemove={remove}
+                    onClear={!trimmed ? clear : undefined}
                     onClose={close}
                 />
             )}

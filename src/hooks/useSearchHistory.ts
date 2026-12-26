@@ -45,5 +45,10 @@ export function useSearchHistory() {
         setHistory(next);
     }, []);
 
-    return { history, add, remove };
+    const clear = useCallback(() => {
+        write([]);
+        setHistory([]);
+    }, []);
+
+    return { history, add, remove, clear };
 }
