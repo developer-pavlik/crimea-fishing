@@ -6,10 +6,13 @@ import { Button } from "@/components/ui/Button/Button";
 import MenuIcon from "../../../public/icons/category.svg";
 import { useProductCategoriesMenu } from "./ProductCategoriesMenuContext";
 import styles from "./ProductCategoriesMenu.module.scss";
+import LeftArrowIcon from '../../../public/icons/left-arrow.svg';
 
 type Props = {
     children: ReactNode;
 };
+
+const MOBILE_MEDIA_QUERY = "(max-width: 768px)";
 
 const ProductCategoriesMenuToggle = ({ children }: Props) => {
     const context = useProductCategoriesMenu();
@@ -120,6 +123,12 @@ const ProductCategoriesMenuToggle = ({ children }: Props) => {
         }
     };
 
+    const handleBackdropClick = () => {
+        if (!window.matchMedia(MOBILE_MEDIA_QUERY).matches) {
+            close();
+        }
+    };
+
     return (
         <div ref={containerRef} className={styles.productCategoriesMenu}>
             <Button
@@ -136,7 +145,19 @@ const ProductCategoriesMenuToggle = ({ children }: Props) => {
             </Button>
 
             <div id={menuId} className={cn(styles.dropdown, { [styles.dropdown_open]: isOpen })}>
-                <div className={styles.backdrop} aria-hidden="true" onClick={close} />
+                <div className={styles.backdrop} aria-hidden="true" onClick={handleBackdropClick} />
+
+                <div className={styles.dropdownHeader}>
+                    <Button
+                        className={styles.backButton}
+                        type="button"
+                        view="secondary"
+                        onClick={close}
+                        >
+                            <LeftArrowIcon  className={styles.leftArrow} />
+                    </Button>
+                    <div className={styles.categoryTitle}>Категории товаров</div>
+                </div>
 
                 <nav className={styles.menu} aria-label="Категории товаров" onClick={handleMenuClick}>
                     {children}

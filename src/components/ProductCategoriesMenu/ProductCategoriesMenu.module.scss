@@ -24,6 +24,10 @@
     background: #0f12188f;
     position: fixed;
     inset: 0;
+
+    @media (max-width: $breakpoint-mobile) {
+        background: #fff;
+    }
 }
 
 .menu {
@@ -37,10 +41,17 @@
     overflow: hidden;
 
     @media (max-width: $breakpoint-mobile) {
-        max-height: calc(100dvh - 176px - env(safe-area-inset-bottom));
+        max-height: calc(100dvh - 136px - env(safe-area-inset-bottom));
         overflow-y: auto;
         overscroll-behavior: contain;
-        border-radius: 16px;
+        border-radius: 0;
+        top: 100%;
+        position: fixed;
+        left: 0;
+        top: 68px;
+        border-top: 1px solid #f0f2f5;
+        padding-bottom: 12px;
+        box-sizing: border-box;
     }
 }
 
@@ -52,7 +63,7 @@
     margin: 0;
 
     @media (max-width: $breakpoint-mobile) {
-        grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        grid-template-columns: 1fr;
     }
 }
 
@@ -60,6 +71,19 @@
     border: 1px solid #e5e7eb;
     margin-top: -1px;
     margin-left: -1px;
+
+    @media (max-width: $breakpoint-mobile) {
+        border-bottom: 1px solid #e5e7eb;
+        border-left: none;
+        border-right: none;
+        border-top: none;
+        margin-top: 0;
+        margin-left: 0;
+
+        &:last-child {
+            border-bottom: none;
+        }
+    }
 }
 
 .menuLink {
@@ -79,6 +103,10 @@
 
     &:focus-visible {
         outline: none;
+    }
+
+    @media (max-width: $breakpoint-mobile) {
+        padding: 12px;
     }
 }
 
@@ -116,6 +144,39 @@
     &_open {
         display: block;
     }
+}
+
+.dropdownHeader {
+    position: absolute;
+    left: 2px;
+    top: 12px;
+    width: 100%;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    z-index: 4;
+    display: none;
+
+     @media (max-width: $breakpoint-mobile) {
+       display: flex;
+    }
+}
+
+.backButton {
+    padding: 0 12px;
+    border-radius: 8px;
+}
+
+.leftArrow {
+    width: 24px;
+    height: 24px;
+}
+
+.categoryTitle {
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: var(--main-text-color);
 }
 
 :global(body):has(.dropdown_open) {
