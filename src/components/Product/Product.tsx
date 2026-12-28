@@ -16,7 +16,7 @@ import type { ProductCondition } from '@/types/product-form'
 import type { ProductModerationStatus } from '@/types/product-moderation'
 import cn from 'clsx'
 
-import CategoryIcon from '../../../public/icons/category.svg';
+import CategorySvgIcon from '@/components/CategorySvgIcon/CategorySvgIcon';
 import ChatIcon from '../../../public/icons/chat.svg';
 import CheckmarkIcon from '../../../public/icons/checkmark.svg';
 import DeleteIcon from '../../../public/icons/delete.svg';
@@ -36,7 +36,7 @@ export interface ProductProps {
     title: string;
     price: number;
     condition: ProductCondition;
-    category: { name: string; slug: string | null } | null;
+    category: { name: string; slug: string | null; icon?: string | null } | null;
     imagesUrl?: string[];
     description?: string | null;
     specifications?: Record<string, string>;
@@ -166,13 +166,13 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                         <span className={styles.topPanelDivider} aria-hidden="true" />
                         {category.slug ? (
                             <Link href={`/catalog/${category.slug}`} className={styles.categoryLink}>
-                                <CategoryIcon className={styles.categoryIcon} aria-hidden="true" />
+                                <CategorySvgIcon svg={category.icon} className={styles.categoryIcon} />
                                 <span className={styles.categoryName}>{category.name}</span>
                                 <NextIcon className={styles.categoryChevron} aria-hidden="true" />
                             </Link>
                         ) : (
                             <span className={styles.categoryStatic}>
-                                <CategoryIcon className={styles.categoryIcon} aria-hidden="true" />
+                                <CategorySvgIcon svg={category.icon} className={styles.categoryIcon} />
                                 <span className={styles.categoryName}>{category.name}</span>
                             </span>
                         )}

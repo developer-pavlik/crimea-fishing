@@ -60,7 +60,7 @@ export interface ProductDetails {
     title: string;
     price: number;
     condition: ProductCondition;
-    category: { name: string; slug: string | null } | null;
+    category: { name: string; slug: string | null; icon: string | null } | null;
     imagesUrl: string[];
     description: string | null;
     specifications: Record<string, string>;
@@ -124,6 +124,7 @@ export async function getProductById(
                 condition: products.condition,
                 categoryName: categories.name,
                 categorySlug: categories.slug,
+                categoryIcon: categories.icon,
                 imagesUrl: products.imagesUrl,
                 description: products.description,
                 specifications: products.specifications,
@@ -160,7 +161,7 @@ export async function getProductById(
             price: row.price,
             condition: row.condition,
             category: row.categoryName
-                ? { name: row.categoryName, slug: row.categorySlug }
+                ? { name: row.categoryName, slug: row.categorySlug, icon: row.categoryIcon }
                 : null,
             imagesUrl: row.imagesUrl,
             description: row.description,
