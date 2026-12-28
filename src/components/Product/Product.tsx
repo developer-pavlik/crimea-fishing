@@ -11,13 +11,13 @@ import Link from 'next/link'
 import ProductSlider from '@/components/ProductSlider/ProductSlider'
 import ProductFavoritesButton from '@/components/ProductFavoriteButton/ProductFavoriteButton'
 import ProductConditionLabel from '@/components/ProductConditionLabel/ProductConditionLabel'
+import ProductFreeBadge from '@/components/ProductFreeBadge/ProductFreeBadge'
 import type { ProductCondition } from '@/types/product-form'
 import type { ProductModerationStatus } from '@/types/product-moderation'
 import cn from 'clsx'
 
 import DeleteIcon from '../../../public/icons/delete.svg';
 import EditIcon from '../../../public/icons/edit.svg';
-import FreeIcon from '../../../public/icons/free.svg';
 import DefaultUserIcon from '../../../public/icons/fisherman.svg';
 import LocationIcon from '../../../public/icons/location.svg';
 import PickupIcon from '../../../public/icons/pickup.svg';
@@ -162,7 +162,7 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                 </div>
                 <div className={styles.sidebar}>      
                     {price === 0 ? (
-                        <FreeIcon className={styles.freeIcon} aria-label="Бесплатно" role="img" />
+                        <ProductFreeBadge size="lg" />
                     ) : (
                         <div className={styles.price}>{formatPrice(price)} ₽</div>
                     )}

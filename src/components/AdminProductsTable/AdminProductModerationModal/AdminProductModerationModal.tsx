@@ -8,6 +8,7 @@ import Popup from '@/components/ui/Popup/Popup';
 import { Button } from '@/components/ui/Button/Button';
 import Textarea from '@/components/ui/Textarea/Textarea';
 import ProductConditionLabel from '@/components/ProductConditionLabel/ProductConditionLabel';
+import ProductFreeBadge from '@/components/ProductFreeBadge/ProductFreeBadge';
 import { formatPrice } from '@/lib/formatPrice';
 import {
     MAX_MODERATION_REASON_LENGTH,
@@ -19,7 +20,6 @@ import DefaultUserIcon from '../../../../public/icons/user.svg';
 import LocationIcon from '../../../../public/icons/location.svg';
 import ExternalLinkIcon from '../../../../public/icons/external-link.svg';
 import DeleteIcon from '../../../../public/icons/delete.svg';
-import FreeIcon from '../../../../public/icons/free.svg';
 import styles from './AdminProductModerationModal.module.scss';
 
 export interface AdminProductModerationModalProps {
@@ -191,11 +191,7 @@ export default function AdminProductModerationModal({
                     <div className={styles.summary}>
                         <div className={styles.priceBlock}>
                             {product.price === 0 ? (
-                                <FreeIcon
-                                    className={styles.freeIcon}
-                                    aria-label="Бесплатно"
-                                    role="img"
-                                />
+                                <ProductFreeBadge size="md" />
                             ) : (
                                 <span className={styles.price}>
                                     {formatPrice(product.price)} ₽

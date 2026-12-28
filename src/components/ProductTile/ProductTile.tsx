@@ -18,7 +18,7 @@ import 'swiper/css/pagination';
 
 import PrevIcon from '../../../public/icons/prev.svg';
 import NextIcon from '../../../public/icons/next.svg';
-import FreeIcon from '../../../public/icons/free.svg';
+import ProductFreeBadge from '../ProductFreeBadge/ProductFreeBadge';
 import DefaultUserIcon from '../../../public/icons/user.svg';
 import { formatPrice } from '@/lib/formatPrice';
 import type { ProductCondition } from '@/types/product-form';
@@ -204,7 +204,7 @@ const ProductTile = ({
                         </div>
                     )}
                     {price === 0 ? (
-                        <FreeIcon className={styles.freeIcon} aria-label="Бесплатно" role="img" />
+                        <ProductFreeBadge className={styles.freeBadge} />
                     ) : (
                         <span className={styles.price}>{formatPrice(price)} ₽</span>
                     )}

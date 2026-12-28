@@ -25,6 +25,10 @@
         outline: 2px solid #0073ff;
         outline-offset: 2px;
     }
+
+    &:hover .freeBadge {
+        box-shadow: 0 4px 10px rgba(21, 128, 85, 0.3);
+    }
 }
 
 .imageWrapper {
@@ -196,18 +200,8 @@
     height: 100%;
 }
 
-.freeIcon {
-    width: 85px;
-    height: auto;
+.freeBadge {
     margin-top: auto;
-
-    @media (max-width: $breakpoint-mobile) {
-         width: 80px;
-    }
-
-    @media (max-width: 480px) {
-        width: 72px;
-    }
 }
 
 .topBadges {
