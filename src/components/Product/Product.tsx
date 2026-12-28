@@ -46,6 +46,7 @@ export interface ProductProps {
     canManage: boolean;
     moderationStatus: ProductModerationStatus;
     moderationReason?: string | null;
+    publishedAtLabel?: string | null;
     author:  {
         id: string;
         name: string;
@@ -54,7 +55,7 @@ export interface ProductProps {
     };
 }
 
-const Product: React.FC<ProductProps> = ({ id, title, price, condition, category, description, specifications, deliveryMethods, author, imagesUrl, inFavorites, isAuthenticated, isOwner, canManage, moderationStatus, moderationReason }) => {
+const Product: React.FC<ProductProps> = ({ id, title, price, condition, category, description, specifications, deliveryMethods, author, imagesUrl, inFavorites, isAuthenticated, isOwner, canManage, moderationStatus, moderationReason, publishedAtLabel }) => {
     const router = useRouter();
     const [isDeletePopupOpen, setIsDeletePopupOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -63,6 +64,8 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
     const shareResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const canShowFavorites = isAuthenticated && (moderationStatus === "approved" || inFavorites);
+    const specificationEntries = specifications ? Object.entries(specifications) : [];
+    const trimmedDescription = description?.trim();
 
     useEffect(() => {
         return () => {
@@ -200,22 +203,42 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                             )}
                         </div>
                     )}
-                    <div className={styles.titleWrapper}>
-                        <h1 className={styles.title}>{title}</h1>
-                    </div>
-                    {imagesUrl && imagesUrl.length > 0 && <ProductSlider imagesUrl={imagesUrl} />}
-                    {description && <div className={styles.description}>{description}</div>}
-                    {specifications && Object.keys(specifications).length > 0 && (
-                        <div className={styles.specifications}>
-                            {Object.entries(specifications).map(([key, value]) => (
-                                <div className={styles.specificationItem} key={key}>
-                                    <div className={styles.specificationName}>{key}:</div>
-                                    <div className={styles.specificationValue}>{value}</div>
-                                </div>
-                            ))}
+                    <section className={styles.card}>
+                        <div className={styles.heroMeta}>
+                            <ProductConditionLabel
+                                className={styles.conditionBadge}
+                                condition={condition}
+                            />
+                            {publishedAtLabel && (
+                                <span className={styles.publishedDate}>{publishedAtLabel}</span>
+                            )}
                         </div>
+                        <h1 className={styles.title}>{title}</h1>
+                        {imagesUrl && imagesUrl.length > 0 && (
+                            <div className={styles.galleryWrapper}>
+                                <ProductSlider imagesUrl={imagesUrl} />
+                            </div>
+                        )}
+                    </section>
+                    {specificationEntries.length > 0 && (
+                        <section className={styles.card}>
+                            <h2 className={styles.sectionTitle}>Характеристики</h2>
+                            <dl className={styles.specifications}>
+                                {specificationEntries.map(([key, value]) => (
+                                    <div className={styles.specificationItem} key={key}>
+                                        <dt className={styles.specificationName}>{key}</dt>
+                                        <dd className={styles.specificationValue}>{value}</dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </section>
                     )}
-                    <p className={styles.conditionText}>Состояние: <ProductConditionLabel className={styles.conditionLabel} condition={condition} /></p>
+                    {trimmedDescription && (
+                        <section className={styles.card}>
+                            <h2 className={styles.sectionTitle}>Описание</h2>
+                            <div className={styles.description}>{trimmedDescription}</div>
+                        </section>
+                    )}
                 </div>
                 <aside className={styles.sidebar}>
                     <div className={styles.sidebarCard}>

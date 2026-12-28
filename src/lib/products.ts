@@ -70,6 +70,7 @@ export interface ProductDetails {
     canManage: boolean;
     moderationStatus: ProductModerationStatus;
     moderationReason: string | null;
+    publishedAt: string | null;
     author: {
         id: string;
         name: string;
@@ -129,6 +130,7 @@ export async function getProductById(
                 deliveryMethods: products.deliveryMethods,
                 moderationStatus: products.moderationStatus,
                 moderationReason: products.moderationReason,
+                publishedAt: products.publishedAt,
                 isFavorite: favoriteExpression,
                 sellerId: products.seller,
                 sellerName: users.username,
@@ -172,6 +174,7 @@ export async function getProductById(
             canManage,
             moderationStatus: row.moderationStatus,
             moderationReason: canManage ? row.moderationReason : null,
+            publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
             author: {
                 id: row.sellerId,
                 name: row.sellerName ?? "Пользователь",

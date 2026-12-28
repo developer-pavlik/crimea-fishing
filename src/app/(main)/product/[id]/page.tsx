@@ -30,6 +30,36 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
     }
 }
 
+const MOSCOW_TIME_ZONE = "Europe/Moscow";
+
+function formatPublishedAt(publishedAt: string | null): string | null {
+    if (!publishedAt) {
+        return null;
+    }
+
+    const date = new Date(publishedAt);
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    const yearFormatter = new Intl.DateTimeFormat("ru-RU", {
+        year: "numeric",
+        timeZone: MOSCOW_TIME_ZONE,
+    });
+    const pubYear = yearFormatter.format(date);
+    const currentYear = yearFormatter.format(new Date());
+
+    const dayMonth = new Intl.DateTimeFormat("ru-RU", {
+        day: "numeric",
+        month: "long",
+        timeZone: MOSCOW_TIME_ZONE,
+    }).format(date);
+
+    return pubYear === currentYear
+        ? `Опубликовано ${dayMonth}`
+        : `Опубликовано ${dayMonth} ${pubYear}`;
+}
+
 export default async function ProductPage({ params }: ProductPageProps) {
     const { id } = await params;
     const session = await getAccessSession();
@@ -66,6 +96,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             canManage={product.canManage}
             moderationStatus={product.moderationStatus}
             moderationReason={product.moderationReason}
+            publishedAtLabel={formatPublishedAt(product.publishedAt)}
             author={product.author}
         />
     );

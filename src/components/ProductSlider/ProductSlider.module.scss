@@ -1,6 +1,5 @@
 .productSlider {
-   position: relative;
-  
+    position: relative;
 }
 
 .slider {
@@ -9,14 +8,19 @@
 
 .productSliderInner {
     width: 100%;
-    aspect-ratio: 16/9;
-    background: #fff;
-    border-radius: 24px;
+    aspect-ratio: 16 / 10;
+    background: #f3f6f9;
+    border-radius: 16px;
     overflow: hidden;
     position: relative;
+
+    @media (max-width: $breakpoint-mobile) {
+        aspect-ratio: 4 / 3;
+        border-radius: 14px;
+    }
 }
 
-.image  {
+.image {
     object-fit: contain;
 }
 
@@ -25,16 +29,32 @@
 }
 
 .thumb {
-    aspect-ratio: 1;
+    aspect-ratio: 4 / 3;
     border-radius: 12px;
-    overflow: hidden;
+    padding: 2px;
+    border: 2px solid transparent;
+    box-sizing: border-box;
     cursor: pointer;
-    opacity: 0.6;
-    transition: opacity 0.2s ease;
+    opacity: 0.82;
+    transition: border-color 0.15s ease, opacity 0.15s ease;
+
+    &:hover {
+        opacity: 1;
+    }
 }
 
 .thumb:global(.swiper-slide-thumb-active) {
+    border-color: var(--primary-btn-color);
     opacity: 1;
+}
+
+.thumbInner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    background: #f3f6f9;
 }
 
 .thumbImage {
@@ -44,8 +64,8 @@
 .sliderButtonPrev,
 .sliderButtonNext {
     position: absolute;
-    width: 50px;
-    height: 50px;
+    width: 40px;
+    height: 40px;
     top: 50%;
     transform: translateY(-50%);
     display: flex;
@@ -53,34 +73,81 @@
     justify-content: center;
     border: 0;
     border-radius: 50%;
-    background: var(--primary-btn-color);
+    background: rgba(255, 255, 255, 0.92);
+    color: #14242c;
+    box-shadow: 0 2px 10px rgba(20, 36, 44, 0.14);
     cursor: pointer;
-    z-index: 1;
+    z-index: 2;
+    transition: background-color 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
 
     &:hover {
-        background: var(--primary-btn-hover-color);
+        background: #ffffff;
+        box-shadow: 0 4px 14px rgba(20, 36, 44, 0.2);
     }
 
     &:active {
-        background: var(--primary-btn-active-color);
+        background: #f1f5f9;
     }
 
-    &[disabled] {
-        display: none;
+    &:disabled {
+        opacity: 0;
+        pointer-events: none;
     }
 
+    @media (max-width: $breakpoint-mobile) {
+        width: 34px;
+        height: 34px;
+    }
 }
 
 .sliderButtonPrev {
-    left: 24px;
+    left: 16px;
+
+    @media (max-width: $breakpoint-mobile) {
+        left: 10px;
+    }
 }
 
 .sliderButtonNext {
-    right: 24px;
+    right: 16px;
+
+    @media (max-width: $breakpoint-mobile) {
+        right: 10px;
+    }
 }
 
 .sliderButtonIcon {
-    width: 100%;
-    height: 100%;
-    color: #fff;
+    width: 20px;
+    height: 20px;
+    color: currentColor;
+
+    @media (max-width: $breakpoint-mobile) {
+        width: 18px;
+        height: 18px;
+    }
+}
+
+.counter {
+    position: absolute;
+    right: 14px;
+    bottom: 14px;
+    z-index: 2;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(20, 36, 44, 0.72);
+    backdrop-filter: blur(4px);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: 0.02em;
+    pointer-events: none;
+    user-select: none;
+
+    @media (max-width: $breakpoint-mobile) {
+        right: 10px;
+        bottom: 10px;
+        font-size: 11px;
+        padding: 3px 8px;
+    }
 }
