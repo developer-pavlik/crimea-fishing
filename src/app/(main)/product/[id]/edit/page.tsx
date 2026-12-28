@@ -3,9 +3,9 @@ import { notFound, redirect } from "next/navigation";
 import ProductForm from "@/components/ProductForm/ProductForm";
 import { updateProduct } from "@/actions/products";
 import { db } from "@/db";
-import { products } from "@/db/schema";
+import { products, users } from "@/db/schema";
 import { getAccessSession } from "@/lib/auth";
-import { isProductId } from "@/lib/products";
+import { canManageAnyProduct, isProductId } from "@/lib/products";
 import type { ProductSpecificationRow } from "@/types/product-form";
 
 interface EditProductPageProps {
@@ -23,6 +23,16 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
   const session = await getAccessSession();
   if (!session) notFound();
 
+  const [viewer] = await db
+    .select({ role: users.role })
+    .from(users)
+    .where(eq(users.id, session.userId))
+    .limit(1);
+
+  const where = canManageAnyProduct(viewer?.role)
+    ? eq(products.id, id)
+    : and(eq(products.id, id), eq(products.seller, session.userId));
+
   const [product] = await db
     .select({
       id: products.id,
@@ -35,7 +45,7 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
       deliveryMethods: products.deliveryMethods,
     })
     .from(products)
-    .where(and(eq(products.id, id), eq(products.seller, session.userId)))
+    .where(where)
     .limit(1);
 
   if (!product) notFound();

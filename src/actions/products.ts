@@ -6,6 +6,7 @@ import { db } from "@/db";
 import { products, sessions, users } from "@/db/schema";
 import { getAccessSession } from "@/lib/auth";
 import { canBypassProductModeration, getModerationSettings } from "@/lib/moderation";
+import { canManageAnyProduct } from "@/lib/products";
 import type { ProductCondition } from "@/types/product-form";
 import type { ProductModerationStatus } from "@/types/product-moderation";
 
@@ -185,8 +186,7 @@ export async function deleteProduct(productId: unknown): Promise<
       .where(eq(users.id, session.userId))
       .limit(1);
 
-    const canDeleteAnyProduct = ["moderator", "admin", "superadmin"].includes(viewer?.role ?? "");
-    const where = canDeleteAnyProduct
+    const where = canManageAnyProduct(viewer?.role)
       ? eq(products.id, productId)
       : and(eq(products.id, productId), eq(products.seller, session.userId));
     const [product] = await db.delete(products).where(where).returning({ id: products.id });
@@ -219,15 +219,7 @@ export async function updateProduct(
   if (!session) return { success: false, error: "unauthorized" };
 
   try {
-    const [[existingProduct], [author], settings] = await Promise.all([
-      db
-        .select({
-          id: products.id,
-          moderationStatus: products.moderationStatus,
-        })
-        .from(products)
-        .where(and(eq(products.id, productId), eq(products.seller, session.userId)))
-        .limit(1),
+    const [[viewer], settings] = await Promise.all([
       db
         .select({ role: users.role })
         .from(users)
@@ -236,12 +228,27 @@ export async function updateProduct(
       getModerationSettings(),
     ]);
 
+    const where = canManageAnyProduct(viewer?.role)
+      ? eq(products.id, productId)
+      : and(eq(products.id, productId), eq(products.seller, session.userId));
+
+    const [existingProduct] = await db
+      .select({
+        id: products.id,
+        seller: products.seller,
+        moderationStatus: products.moderationStatus,
+      })
+      .from(products)
+      .where(where)
+      .limit(1);
+
     if (!existingProduct) return { success: false, error: "not_found" };
 
     const now = new Date();
+    const isOwner = existingProduct.seller === session.userId;
     const requiresModeration =
       settings.productModerationEnabled &&
-      !canBypassProductModeration(author?.role);
+      !canBypassProductModeration(viewer?.role);
 
     const moderationPatch: Partial<{
       moderationStatus: ProductModerationStatus;
@@ -251,37 +258,39 @@ export async function updateProduct(
       publishedAt: Date | null;
     }> = {};
 
-    if (existingProduct.moderationStatus === "rejected") {
-      moderationPatch.moderatedBy = null;
-      moderationPatch.moderatedAt = null;
-      moderationPatch.moderationReason = null;
-      if (requiresModeration) {
-        moderationPatch.moderationStatus = "pending";
-        moderationPatch.publishedAt = null;
-      } else {
-        moderationPatch.moderationStatus = "approved";
-        moderationPatch.publishedAt = now;
-      }
-    } else if (existingProduct.moderationStatus === "pending") {
-      if (!requiresModeration) {
-        moderationPatch.moderationStatus = "approved";
+    if (isOwner) {
+      if (existingProduct.moderationStatus === "rejected") {
         moderationPatch.moderatedBy = null;
         moderationPatch.moderatedAt = null;
         moderationPatch.moderationReason = null;
-        moderationPatch.publishedAt = now;
+        if (requiresModeration) {
+          moderationPatch.moderationStatus = "pending";
+          moderationPatch.publishedAt = null;
+        } else {
+          moderationPatch.moderationStatus = "approved";
+          moderationPatch.publishedAt = now;
+        }
+      } else if (existingProduct.moderationStatus === "pending") {
+        if (!requiresModeration) {
+          moderationPatch.moderationStatus = "approved";
+          moderationPatch.moderatedBy = null;
+          moderationPatch.moderatedAt = null;
+          moderationPatch.moderationReason = null;
+          moderationPatch.publishedAt = now;
+        }
+      } else if (requiresModeration && settings.remoderateOnEdit) {
+        moderationPatch.moderationStatus = "pending";
+        moderationPatch.moderatedBy = null;
+        moderationPatch.moderatedAt = null;
+        moderationPatch.moderationReason = null;
+        moderationPatch.publishedAt = null;
       }
-    } else if (requiresModeration && settings.remoderateOnEdit) {
-      moderationPatch.moderationStatus = "pending";
-      moderationPatch.moderatedBy = null;
-      moderationPatch.moderatedAt = null;
-      moderationPatch.moderationReason = null;
-      moderationPatch.publishedAt = null;
     }
 
     const [product] = await db
       .update(products)
       .set({ ...normalized, ...moderationPatch, updatedAt: now })
-      .where(and(eq(products.id, productId), eq(products.seller, session.userId)))
+      .where(where)
       .returning({ id: products.id });
 
     if (!product) return { success: false, error: "not_found" };

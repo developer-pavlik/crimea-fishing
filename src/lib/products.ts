@@ -9,6 +9,10 @@ import type { ProductModerationStatus } from "@/types/product-moderation";
 
 export const PRODUCTS_PER_PAGE = 20;
 const PRODUCT_MANAGER_ROLES = new Set(["moderator", "admin", "superadmin"]);
+
+export function canManageAnyProduct(role: string | null | undefined): boolean {
+    return PRODUCT_MANAGER_ROLES.has(role ?? "");
+}
 export const UUID_PATTERN =
     /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -142,8 +146,7 @@ export async function getProductById(
         }
 
         const isOwner = userId === row.sellerId;
-        const canManage =
-            isOwner || PRODUCT_MANAGER_ROLES.has(viewer?.role ?? "user");
+        const canManage = isOwner || canManageAnyProduct(viewer?.role);
 
         if (row.moderationStatus !== "approved" && !canManage) {
             return null;
