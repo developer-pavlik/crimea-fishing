@@ -15,7 +15,12 @@ export default async function AddProductPage() {
     "use server";
     const result = await createProduct(data);
     if (result.success) redirect(`/product/${result.id}`);
-    throw new Error(result.error === "unauthorized" ? "Требуется авторизация" : "Не удалось сохранить товар");
+    return {
+      error:
+        result.error === "unauthorized"
+          ? "Требуется авторизация"
+          : "Не удалось сохранить товар. Попробуйте ещё раз.",
+    };
   }
 
   return <ProductForm onSubmit={handleSubmit} />;

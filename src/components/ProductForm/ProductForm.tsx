@@ -17,9 +17,23 @@ import type { ProductFormData, ProductInitialData } from '@/types/product-form';
 
 const emptySpecification = { name: '', value: '' };
 
+interface ProductFormSubmitResult {
+  error?: string;
+}
+
 interface ProductFormProps {
   initialData?: ProductInitialData;
-  onSubmit?: (data: ProductFormData) => Promise<void>;
+  onSubmit?: (data: ProductFormData) => Promise<ProductFormSubmitResult | void>;
+}
+
+function isNextRedirectError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'digest' in error &&
+    typeof (error as { digest?: unknown }).digest === 'string' &&
+    (error as { digest: string }).digest.startsWith('NEXT_REDIRECT;')
+  );
 }
 
 function getErrorMessage(error: unknown) {
@@ -30,6 +44,7 @@ function getErrorMessage(error: unknown) {
 
 export default function ProductForm({ initialData, onSubmit = async () => {} }: ProductFormProps) {
   const [isUploadingImages, setIsUploadingImages] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
   const {
     register,
     control,
@@ -82,7 +97,7 @@ export default function ProductForm({ initialData, onSubmit = async () => {} }: 
       const specifications = data.specifications
         .map(({ name, value }) => ({ name: name.trim(), value: value.trim() }))
         .filter(({ name, value }) => name || value);
-      await onSubmit({
+      const result = await onSubmit({
         ...data,
         title: data.title.trim(),
         price: data.isFree ? 0 : Number(data.price),
@@ -90,7 +105,14 @@ export default function ProductForm({ initialData, onSubmit = async () => {} }: 
         imagesUrl: data.imagesUrl.slice(0, 20),
         specifications,
       });
-    } catch {
+      if (result?.error) {
+        setError('root.serverError', { message: result.error });
+      }
+    } catch (error) {
+      if (isNextRedirectError(error)) {
+        setIsRedirecting(true);
+        return;
+      }
       setError('root.serverError', { message: 'Не удалось сохранить товар. Попробуйте ещё раз.' });
     }
   };
@@ -230,7 +252,7 @@ export default function ProductForm({ initialData, onSubmit = async () => {} }: 
         </div>
         {errors.root?.serverError && <div role="alert">{getErrorMessage(errors.root.serverError)}</div>}
         <div className={styles.productFormSubmitButton}>
-          <Button view="positive" type="submit" isLoading={isSubmitting || isUploadingImages}>
+          <Button view="positive" type="submit" isLoading={isSubmitting || isUploadingImages || isRedirecting}>
             {initialData ? 'Сохранить изменения' : 'Добавить товар'}
           </Button>
         </div>
