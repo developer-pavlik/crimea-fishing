@@ -27,6 +27,27 @@
         background: #FFFFFF;
         color: rgba(35, 38, 43, 0.8);
         box-shadow: 0 0 1px 1px rgba(35, 38, 43, 0.2);
+
+        &:hover {
+            background: #f8fafc;
+        }
+
+        &:active {
+            background: #f1f5f9;
+        }
+    }
+
+    &_muted {
+        background: #edf2f6;
+        color: #16364a;
+
+        &:hover {
+            background: #e2e9f0;
+        }
+
+        &:active {
+            background: #d7e1ea;
+        }
     }
 
     &_negative {
@@ -39,6 +60,22 @@
 
         &:active {
             background: var(--negative-btn-active-color);
+        }
+    }
+
+    &_negative-outline {
+        background: #fdecec;
+        color: #c93b3b;
+        border: 1px solid #f5a5a5;
+
+        &:hover {
+            background: #fbdcdc;
+            border-color: #ef8a8a;
+        }
+
+        &:active {
+            background: #f8cccc;
+            border-color: #e57373;
         }
     }
 

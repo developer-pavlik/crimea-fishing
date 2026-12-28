@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { deleteProduct } from '@/actions/products'
@@ -16,12 +16,16 @@ import type { ProductCondition } from '@/types/product-form'
 import type { ProductModerationStatus } from '@/types/product-moderation'
 import cn from 'clsx'
 
+import ChatIcon from '../../../public/icons/chat.svg';
+import CheckmarkIcon from '../../../public/icons/checkmark.svg';
 import DeleteIcon from '../../../public/icons/delete.svg';
 import EditIcon from '../../../public/icons/edit.svg';
 import DefaultUserIcon from '../../../public/icons/fisherman.svg';
 import LocationIcon from '../../../public/icons/location.svg';
-import PickupIcon from '../../../public/icons/pickup.svg';
-import TransportIcon from '../../../public/icons/transport.svg';
+import NextIcon from '../../../public/icons/next.svg';
+import ShareIcon from '../../../public/icons/share.svg';
+import StoreIcon from '../../../public/icons/store.svg';
+import TruckIcon from '../../../public/icons/truck.svg';
 import { formatPrice } from '@/lib/formatPrice';
 import Backlink from '@/components/Backlink/Backlink';
 
@@ -55,6 +59,66 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
     const [isDeletePopupOpen, setIsDeletePopupOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string>();
+    const [isShareCopied, setIsShareCopied] = useState(false);
+    const shareResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+    const canShowFavorites = isAuthenticated && (moderationStatus === "approved" || inFavorites);
+
+    useEffect(() => {
+        return () => {
+            if (shareResetTimerRef.current) {
+                clearTimeout(shareResetTimerRef.current);
+            }
+        };
+    }, []);
+
+    const showCopiedState = () => {
+        setIsShareCopied(true);
+        if (shareResetTimerRef.current) {
+            clearTimeout(shareResetTimerRef.current);
+        }
+        shareResetTimerRef.current = setTimeout(() => {
+            setIsShareCopied(false);
+        }, 2000);
+    };
+
+    const handleShare = async () => {
+        const shareUrl = window.location.href;
+
+        if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+            try {
+                await navigator.share({ title, url: shareUrl });
+                return;
+            } catch (error) {
+                if (error instanceof DOMException && error.name === "AbortError") {
+                    return;
+                }
+            }
+        }
+
+        try {
+            if (navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(shareUrl);
+                showCopiedState();
+                return;
+            }
+        } catch {
+            // Fall through to legacy copy fallback
+        }
+
+        const textarea = document.createElement("textarea");
+        textarea.value = shareUrl;
+        textarea.style.position = "fixed";
+        textarea.style.opacity = "0";
+        document.body.appendChild(textarea);
+        textarea.select();
+        try {
+            document.execCommand("copy");
+            showCopiedState();
+        } finally {
+            document.body.removeChild(textarea);
+        }
+    };
 
     const handleDelete = async () => {
         if (isDeleting) return;
@@ -136,15 +200,8 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                             )}
                         </div>
                     )}
-                    <div className={styles.titleWrapper}> 
+                    <div className={styles.titleWrapper}>
                         <h1 className={styles.title}>{title}</h1>
-                        {isAuthenticated && (moderationStatus === "approved" || inFavorites) && (
-                            <ProductFavoritesButton
-                                productId={id}
-                                isFavorite={inFavorites}
-                                className={styles.favoriteButton}
-                            />
-                        )}
                     </div>
                     {imagesUrl && imagesUrl.length > 0 && <ProductSlider imagesUrl={imagesUrl} />}
                     {description && <div className={styles.description}>{description}</div>}
@@ -160,25 +217,92 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                     )}
                     <p className={styles.conditionText}>Состояние: <ProductConditionLabel className={styles.conditionLabel} condition={condition} /></p>
                 </div>
-                <div className={styles.sidebar}>      
-                    {price === 0 ? (
-                        <ProductFreeBadge size="lg" />
-                    ) : (
-                        <div className={styles.price}>{formatPrice(price)} ₽</div>
-                    )}
-                    {!isOwner && (
-                        <Button className={styles.buyButton}>Написать продавцу</Button>
-                    )}
-                    <div className={styles.sellerBox}>
-                        <div className={styles.sellerLabel}>Продавец:</div>
+                <aside className={styles.sidebar}>
+                    <div className={styles.sidebarCard}>
+                        {price === 0 ? (
+                            <ProductFreeBadge size="lg" />
+                        ) : (
+                            <div className={styles.price}>{formatPrice(price)} ₽</div>
+                        )}
+                        <div className={styles.actions}>
+                            {!isOwner && (
+                                <Button view="primary" className={styles.actionButton}>
+                                    <ChatIcon className={styles.actionIcon} />
+                                    <span>Написать продавцу</span>
+                                </Button>
+                            )}
+                            {isAuthenticated && canManage && (
+                                <>
+                                    <Button
+                                        asLink
+                                        href={`/product/${id}/edit`}
+                                        view="muted"
+                                        className={styles.actionButton}
+                                    >
+                                        <EditIcon className={styles.actionIcon} />
+                                        <span>Редактировать</span>
+                                    </Button>
+                                    <Button
+                                        view="negative-outline"
+                                        className={styles.actionButton}
+                                        onClick={openDeletePopup}
+                                    >
+                                        <DeleteIcon className={styles.actionIcon} />
+                                        <span>Удалить</span>
+                                    </Button>
+                                    <PopupConfirmDeleteProduct
+                                        open={isDeletePopupOpen}
+                                        setOpen={setIsDeletePopupOpen}
+                                        productTitle={title}
+                                        onConfirm={handleDelete}
+                                        isLoading={isDeleting}
+                                        error={deleteError}
+                                    />
+                                </>
+                            )}
+                            <div
+                                className={cn(styles.secondaryActions, {
+                                    [styles.secondaryActions_single]: !canShowFavorites,
+                                })}
+                            >
+                                {canShowFavorites && (
+                                    <ProductFavoritesButton
+                                        productId={id}
+                                        isFavorite={inFavorites}
+                                        variant="button"
+                                    />
+                                )}
+                                <Button
+                                    view="secondary"
+                                    className={styles.secondaryActionButton}
+                                    onClick={handleShare}
+                                >
+                                    {isShareCopied ? (
+                                        <>
+                                            <CheckmarkIcon className={styles.secondaryActionIcon} />
+                                            <span>Скопировано</span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <ShareIcon className={styles.secondaryActionIcon} />
+                                            <span>Поделиться</span>
+                                        </>
+                                    )}
+                                </Button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div className={styles.sidebarCard}>
+                        <div className={styles.sellerLabel}>Продавец</div>
                         <Link href={`/user/${author.id}`} className={styles.seller}>
                             {author.avatarUrl ? (
                                 <Image
                                     className={styles.sellerAvatar}
                                     src={author.avatarUrl}
                                     alt={`Аватар продавца ${author.name}`}
-                                    width={40}
-                                    height={40}
+                                    width={48}
+                                    height={48}
                                     unoptimized
                                 />
                             ) : (
@@ -186,32 +310,32 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                                     <DefaultUserIcon className={styles.sellerDefaultIcon} />
                                 </div>
                             )}
-                            <div className={styles.sellerName}>{author.name}</div>
-                        </Link>
-                        {author.city?.trim() && (
-                            <div className={styles.location}>
-                                <LocationIcon className={styles.locationIcon} />
-                                <span>{author.city.trim()}</span>
+                            <div className={styles.sellerInfo}>
+                                <div className={styles.sellerName}>{author.name}</div>
+                                {author.city?.trim() && (
+                                    <div className={styles.location}>
+                                        <LocationIcon className={styles.locationIcon} />
+                                        <span>{author.city.trim()}</span>
+                                    </div>
+                                )}
                             </div>
-                        )}
+                            <NextIcon className={styles.sellerChevron} aria-hidden="true" />
+                        </Link>
                     </div>
-                    <div className={styles.delivery}>
+
+                    <div className={styles.sidebarCard}>
                         <div className={styles.deliveryLabel}>Способ получения</div>
                         {deliveryMethods.pickup || deliveryMethods.carrier ? (
                             <ul className={styles.deliveryList}>
                                 {deliveryMethods.pickup && (
                                     <li className={styles.deliveryItem}>
-                                        <span className={styles.deliveryIconWrapper}>
-                                            <PickupIcon className={styles.deliveryIcon} />
-                                        </span>
+                                        <StoreIcon className={styles.deliveryIcon} aria-hidden="true" />
                                         <span className={styles.deliveryTitle}>Самовывоз</span>
                                     </li>
                                 )}
                                 {deliveryMethods.carrier && (
                                     <li className={styles.deliveryItem}>
-                                        <span className={styles.deliveryIconWrapper}>
-                                            <TransportIcon className={styles.deliveryIcon} />
-                                        </span>
+                                        <TruckIcon className={styles.deliveryIcon} aria-hidden="true" />
                                         <span className={styles.deliveryTitle}>Транспортной компанией</span>
                                     </li>
                                 )}
@@ -220,27 +344,7 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                             <p className={styles.deliveryEmpty}>Информацию о доставке уточняйте у продавца</p>
                         )}
                     </div>
-                    {isAuthenticated && canManage && (
-                        <div className={styles.adminBox}>
-                            <Button asLink href={`/product/${id}/edit`} view="secondary" className={styles.editButton}>
-                                <EditIcon className={styles.editIcon} />
-                                <span>Редактировать</span>
-                            </Button>
-                            <Button view="negative" className={styles.deleteButton} onClick={openDeletePopup}>
-                                <DeleteIcon className={styles.deleteIcon} />
-                                <span>Удалить</span>
-                            </Button>
-                            <PopupConfirmDeleteProduct
-                                open={isDeletePopupOpen}
-                                setOpen={setIsDeletePopupOpen}
-                                productTitle={title}
-                                onConfirm={handleDelete}
-                                isLoading={isDeleting}
-                                error={deleteError}
-                            />
-                        </div>
-                    )}
-                </div>
+                </aside>
             </div>
         </div>
     )

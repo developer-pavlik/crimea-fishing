@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { setFavorite } from "@/actions/favorites";
+import { Button } from "@/components/ui/Button/Button";
 import styles from './ProductFavoriteButton.module.scss'
 import FavoritesIcon from '../../../public/icons/heart.svg';
 import cn from "clsx";
@@ -9,6 +10,7 @@ import cn from "clsx";
 interface ProductFavoriteButtonProps {
     productId: string;
     isFavorite: boolean;
+    variant?: "icon" | "button";
     className?: string;
     onFavoriteChange?: (isFavorite: boolean) => void;
 }
@@ -16,6 +18,7 @@ interface ProductFavoriteButtonProps {
 const ProductFavoriteButton = ({
     productId,
     isFavorite,
+    variant = "icon",
     className,
     onFavoriteChange,
 }: ProductFavoriteButtonProps) => {
@@ -49,6 +52,27 @@ const ProductFavoriteButton = ({
             }
         });
     };
+
+    if (variant === "button") {
+        return (
+            <div className={cn(styles.favoriteActionRoot, className)}>
+                <Button
+                    view="secondary"
+                    className={cn(styles.favoriteActionButton, {
+                        [styles.favoriteActionButton_active]: favorite,
+                    })}
+                    aria-pressed={favorite}
+                    aria-busy={isPending}
+                    isDisabled={isPending}
+                    onClick={handleClick}
+                >
+                    <FavoritesIcon className={styles.favoriteActionIcon} />
+                    <span>{favorite ? "В избранном" : "В избранное"}</span>
+                </Button>
+                {error && <span className={styles.favoriteError} role="alert">{error}</span>}
+            </div>
+        );
+    }
 
     return (
         <div className={cn(styles.favoriteButtonRoot, className)}>

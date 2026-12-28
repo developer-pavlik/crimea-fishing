@@ -1,8 +1,12 @@
 .content {
     display: grid;
-    grid-template-columns: 1fr 250px;
+    grid-template-columns: minmax(0, 1fr) 350px;
     gap: 24px;
     color: var(--main-text-color);
+
+    @media (max-width: $breakpoint-tablet) {
+        grid-template-columns: 1fr;
+    }
 }
 
 .specifications {
@@ -23,24 +27,11 @@
     gap: 16px;
 }
 
-.favoriteButton {
-    align-self: start;
-
-    button {
-        width: 32px;
-        height: 32px;
-    }
-}
-
 .price {
     font-size: 32px;
     font-weight: 700;
+    line-height: 1.15;
     color: var(--price-color);
-}
-
-.buyButton {
-    width: 100%;
-    margin-top: 24px;
 }
 
 .main {
@@ -104,11 +95,96 @@
     font-weight: 500;
 }
 
-.sellerBox {
+.sidebar {
+    position: sticky;
+    top: 120px;
+    align-self: start;
     display: flex;
-    gap: 12px;
-    margin-top: 24px;
     flex-direction: column;
+    gap: 16px;
+
+    @media (max-width: $breakpoint-tablet) {
+        position: static;
+    }
+}
+
+.sidebarCard {
+    background: #ffffff;
+    border-radius: 20px;
+    padding: 20px;
+    box-shadow: 0 2px 12px rgba(20, 36, 44, 0.06);
+}
+
+.actions {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.actionButton {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 600;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+    }
+}
+
+.actionIcon {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+}
+
+.secondaryActions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin-top: 2px;
+
+    &_single {
+        grid-template-columns: 1fr;
+    }
+}
+
+.secondaryActionButton {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #16364a;
+    box-shadow: none;
+    border: 1px solid #e2e8f0;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+}
+
+.secondaryActionIcon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.sellerLabel {
+    font-size: 13px;
+    font-weight: 500;
+    color: #64748b;
+    margin-bottom: 12px;
 }
 
 .seller {
@@ -117,55 +193,74 @@
     gap: 12px;
     text-decoration: none;
     color: var(--main-text-color);
-    font-size: 16px;
-    font-weight: 500;
+
+    &:hover {
+        .sellerChevron {
+            color: #16364a;
+            transform: translateX(2px);
+        }
+    }
 }
 
 .sellerAvatar {
-    width: 40px;
-    height: 40px;
+    width: 48px;
+    height: 48px;
     border-radius: 50%;
-    background-color: #ccc;
+    background-color: #eef2f6;
     object-fit: cover;
     display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    overflow: hidden;
+}
+
+.sellerInfo {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+}
+
+.sellerName {
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: #14242c;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .location {
     display: flex;
-    gap: 4px;
     align-items: center;
+    gap: 4px;
+    font-size: 13px;
+    color: #64748b;
 }
 
 .locationIcon {
-    width: 20px;
-    height: 20px;
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    fill: currentColor;
 }
 
-.sellerLabel {
-    font-weight: 500;
-    color: #6b6363;
-    font-size: 14px
-}
-
-.sidebar {
-    position: sticky;
-    top: 120px;
-    align-self: start;
-}
-
-.delivery {
-    margin-top: 24px;
-    border-radius: 18px;
-    background: #f5f5f7;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
+.sellerChevron {
+    width: 18px;
+    height: 18px;
+    color: #64748b;
+    flex-shrink: 0;
+    transition: transform 0.15s ease, color 0.15s ease;
 }
 
 .deliveryLabel {
-    font-weight: 500;
-    color: #6b6363;
-    font-size: 14px
+    font-size: 16px;
+    font-weight: 600;
+    color: #14242c;
+    margin-bottom: 14px;
 }
 
 .deliveryList {
@@ -174,73 +269,37 @@
     padding: 0;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
 }
 
 .deliveryItem {
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 12px;
+    padding: 12px 14px;
     border-radius: 12px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
-}
-
-.deliveryIconWrapper {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border-radius: 10px;
-    background: #f5f5f7;
+    background: #f3f6f9;
 }
 
 .deliveryIcon {
-    width: 28px;
-    height: auto;
-    color: var(--main-text-color);
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: #16364a;
 }
 
 .deliveryTitle {
-    font-size: 15px;
+    font-size: 14px;
     font-weight: 500;
     letter-spacing: -0.01em;
-    color: #1d1d1f;
+    color: #14242c;
 }
 
 .deliveryEmpty {
     margin: 0;
-    font-size: 15px;
-    line-height: 1.4;
-    color: #6e6e73;
-}
-
-.adminBox {
-    margin-top: 32px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-.editButton,
-.deleteButton {
-    width: 100%;
-
-    > span {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-    }
-}
-
-.editIcon,
-.deleteIcon {
-    width: 24px;
-    height: 24px;
+    font-size: 14px;
+    line-height: 1.45;
+    color: #64748b;
 }
 
 span.conditionLabel {
@@ -254,14 +313,14 @@ span.conditionLabel {
 }
 
 .sellerDefaultIcon {
-    width: 75%;
-    height: 75%;
+    width: 68%;
+    height: 68%;
     margin: auto;
-    color: var(--main-text-color);
+    color: #16364a;
 }
 
 .topPanel {
     padding: 1px;
     display: flex;
-    gap: 16px
+    gap: 16px;
 }

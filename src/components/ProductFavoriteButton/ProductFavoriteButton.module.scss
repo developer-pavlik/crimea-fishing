@@ -37,6 +37,45 @@
     fill: #fff;
 }
 
+.favoriteActionRoot {
+    position: relative;
+    width: 100%;
+}
+
+.favoriteActionButton {
+    width: 100%;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    color: #16364a;
+    box-shadow: none;
+    border: 1px solid #e2e8f0;
+
+    > span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    &_active {
+        .favoriteActionIcon {
+            color: #f34545;
+            fill: #f34545;
+        }
+    }
+}
+
+.favoriteActionIcon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    fill: none;
+}
+
 .favoriteError {
     width: max-content;
     max-width: min(260px, calc(100vw - 32px));
@@ -49,4 +88,6 @@
     box-shadow: 0 1px 4px rgb(0 0 0 / 20%);
     position: absolute;
     top: 100%;
+    left: 0;
+    z-index: 10;
 }

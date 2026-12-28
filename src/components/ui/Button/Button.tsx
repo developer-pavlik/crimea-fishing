@@ -12,7 +12,7 @@ import styles from "./Button.module.scss";
 
 type ButtonCommonProps = {
     size?: "s" | "m" | "l";
-    view?: "primary" | "secondary" | "negative" | "positive" | "accent";
+    view?: "primary" | "secondary" | "muted" | "negative" | "negative-outline" | "positive" | "accent";
     isLoading?: boolean;
     isDisabled?: boolean;
     children?: ReactNode;
