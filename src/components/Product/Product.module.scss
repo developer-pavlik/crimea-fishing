@@ -411,7 +411,80 @@ span.conditionBadge {
 }
 
 .topPanel {
-    padding: 1px;
     display: flex;
-    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+
+    @media (max-width: $breakpoint-mobile) {
+        gap: 4px;
+        margin-bottom: 12px;
+    }
+}
+
+.topPanelDivider {
+    width: 1px;
+    height: 18px;
+    background-color: #cbd5e1;
+    margin: 0 4px;
+    flex-shrink: 0;
+}
+
+.categoryLink,
+.categoryStatic {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 12px;
+    border-radius: 10px;
+    color: #475569;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.25;
+    min-width: 0;
+}
+
+.categoryLink {
+    text-decoration: none;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+        background-color: #e8eef4;
+        color: var(--price-color);
+
+        .categoryChevron {
+            opacity: 1;
+            transform: translateX(2px);
+        }
+    }
+
+    &:active {
+        background-color: #dce6ef;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary-btn-color);
+        outline-offset: 2px;
+    }
+}
+
+.categoryIcon {
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+}
+
+.categoryName {
+    overflow-wrap: anywhere;
+}
+
+.categoryChevron {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+    opacity: 0.5;
+    transition: transform 0.15s ease, opacity 0.15s ease;
 }

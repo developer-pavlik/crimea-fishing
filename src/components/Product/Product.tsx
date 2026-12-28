@@ -16,6 +16,7 @@ import type { ProductCondition } from '@/types/product-form'
 import type { ProductModerationStatus } from '@/types/product-moderation'
 import cn from 'clsx'
 
+import CategoryIcon from '../../../public/icons/category.svg';
 import ChatIcon from '../../../public/icons/chat.svg';
 import CheckmarkIcon from '../../../public/icons/checkmark.svg';
 import DeleteIcon from '../../../public/icons/delete.svg';
@@ -158,16 +159,28 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
 
     return (
         <div className={styles.product}>
+            <nav className={styles.topPanel} aria-label="Навигация">
+                <Backlink variant="ghost" />
+                {category && (
+                    <>
+                        <span className={styles.topPanelDivider} aria-hidden="true" />
+                        {category.slug ? (
+                            <Link href={`/catalog/${category.slug}`} className={styles.categoryLink}>
+                                <CategoryIcon className={styles.categoryIcon} aria-hidden="true" />
+                                <span className={styles.categoryName}>{category.name}</span>
+                                <NextIcon className={styles.categoryChevron} aria-hidden="true" />
+                            </Link>
+                        ) : (
+                            <span className={styles.categoryStatic}>
+                                <CategoryIcon className={styles.categoryIcon} aria-hidden="true" />
+                                <span className={styles.categoryName}>{category.name}</span>
+                            </span>
+                        )}
+                    </>
+                )}
+            </nav>
             <div className={styles.content}>
                 <div className={styles.main}>
-                    <div className={styles.topPanel}>
-                        <Backlink />
-                        {category && (
-                            <Button asLink href={`/catalog/${category.slug}`} view="secondary" className={styles.catalogButton}>
-                                {category.name}
-                            </Button>
-                        )}
-                    </div>
                     {moderationStatus !== "approved" && (
                         <div
                             className={cn(

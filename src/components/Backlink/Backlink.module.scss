@@ -8,9 +8,50 @@
     }
 }
 
-
-
 .icon {
     width: 20px;
     height: 20px;
+}
+
+.ghost {
+    box-sizing: border-box;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 6px 14px 6px 10px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--accent-btn-color);
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.25;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+        background-color: #e8eef4;
+
+        .ghostIcon {
+            transform: translateX(-2px);
+        }
+    }
+
+    &:active {
+        background-color: #dce6ef;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary-btn-color);
+        outline-offset: 2px;
+    }
+}
+
+.ghostIcon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+    transition: transform 0.15s ease;
 }
