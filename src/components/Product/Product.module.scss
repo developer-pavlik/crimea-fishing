@@ -262,7 +262,7 @@ span.conditionBadge {
     padding: 20px;
     box-shadow: 0 2px 12px rgba(20, 36, 44, 0.06);
 
-    &_emptyMobile {
+    &_desktopOnly {
         @media (max-width: $breakpoint-mobile) {
             display: none;
         }

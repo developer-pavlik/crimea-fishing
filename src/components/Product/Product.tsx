@@ -30,6 +30,7 @@ import TruckIcon from '../../../public/icons/truck.svg';
 import { formatPrice } from '@/lib/formatPrice';
 import Backlink from '@/components/Backlink/Backlink';
 import MobileProductHeader from '@/components/MobileProductHeader/MobileProductHeader';
+import MobileProductActions from '@/components/MobileProductActions/MobileProductActions';
 
 
 export interface ProductProps {
@@ -67,7 +68,6 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
     const shareResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     const canShowFavorites = isAuthenticated && (moderationStatus === "approved" || isFavorite);
-    const hasMobilePrimaryActions = !isOwner || (isAuthenticated && canManage);
     const specificationEntries = specifications ? Object.entries(specifications) : [];
     const trimmedDescription = description?.trim();
 
@@ -273,11 +273,7 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                     )}
                 </div>
                 <aside className={styles.sidebar}>
-                    <div
-                        className={cn(styles.sidebarCard, {
-                            [styles.sidebarCard_emptyMobile]: !hasMobilePrimaryActions,
-                        })}
-                    >
+                    <div className={cn(styles.sidebarCard, styles.sidebarCard_desktopOnly)}>
                         <div className={styles.sidebarPrice}>
                             {price === 0 ? (
                                 <ProductFreeBadge size="lg" />
@@ -311,14 +307,6 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                                         <DeleteIcon className={styles.actionIcon} />
                                         <span>Удалить</span>
                                     </Button>
-                                    <PopupConfirmDeleteProduct
-                                        open={isDeletePopupOpen}
-                                        setOpen={setIsDeletePopupOpen}
-                                        productTitle={title}
-                                        onConfirm={handleDelete}
-                                        isLoading={isDeleting}
-                                        error={deleteError}
-                                    />
                                 </>
                             )}
                             <div
@@ -408,6 +396,23 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                     </div>
                 </aside>
             </div>
+            <MobileProductActions
+                productId={id}
+                isAuthenticated={isAuthenticated}
+                isOwner={isOwner}
+                canManage={canManage}
+                onDeleteClick={openDeletePopup}
+            />
+            {isAuthenticated && canManage && (
+                <PopupConfirmDeleteProduct
+                    open={isDeletePopupOpen}
+                    setOpen={setIsDeletePopupOpen}
+                    productTitle={title}
+                    onConfirm={handleDelete}
+                    isLoading={isDeleting}
+                    error={deleteError}
+                />
+            )}
         </div>
     )
 }

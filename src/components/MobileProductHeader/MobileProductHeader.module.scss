@@ -206,7 +206,7 @@
         justify-content: center;
         position: fixed;
         left: 50%;
-        bottom: calc(84px + env(safe-area-inset-bottom));
+        bottom: calc(162px + env(safe-area-inset-bottom));
         transform: translateX(-50%);
         z-index: 30;
         padding: 9px 16px;
