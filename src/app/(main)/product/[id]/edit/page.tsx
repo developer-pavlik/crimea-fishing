@@ -5,6 +5,7 @@ import { updateProduct } from "@/actions/products";
 import { db } from "@/db";
 import { products, users } from "@/db/schema";
 import { getAccessSession } from "@/lib/auth";
+import { getMenuCategories } from "@/lib/categories";
 import { canManageAnyProduct, isProductId } from "@/lib/products";
 import type { ProductSpecificationRow } from "@/types/product-form";
 
@@ -33,20 +34,25 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
     ? eq(products.id, id)
     : and(eq(products.id, id), eq(products.seller, session.userId));
 
-  const [product] = await db
-    .select({
-      id: products.id,
-      title: products.title,
-      price: products.price,
-      condition: products.condition,
-      imagesUrl: products.imagesUrl,
-      description: products.description,
-      specifications: products.specifications,
-      deliveryMethods: products.deliveryMethods,
-    })
-    .from(products)
-    .where(where)
-    .limit(1);
+  const [product, categories] = await Promise.all([
+    db
+      .select({
+        id: products.id,
+        title: products.title,
+        categoryId: products.categoryId,
+        price: products.price,
+        condition: products.condition,
+        imagesUrl: products.imagesUrl,
+        description: products.description,
+        specifications: products.specifications,
+        deliveryMethods: products.deliveryMethods,
+      })
+      .from(products)
+      .where(where)
+      .limit(1)
+      .then((rows) => rows[0]),
+    getMenuCategories(),
+  ]);
 
   if (!product) notFound();
 
@@ -70,9 +76,11 @@ export default async function EditProductPage({ params }: EditProductPageProps) 
 
   return (
     <ProductForm
+      categories={categories}
       initialData={{
         id: product.id,
         title: product.title,
+        categoryId: product.categoryId,
         price: product.price,
         isFree: product.price === 0,
         condition: product.condition,

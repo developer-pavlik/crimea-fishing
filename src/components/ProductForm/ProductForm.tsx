@@ -1,11 +1,12 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useFieldArray, useForm, useWatch } from 'react-hook-form';
+import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import styles from './ProductForm.module.scss';
 import TextInput from '../ui/TextInput/TextInput';
 import Textarea from '../ui/Textarea/Textarea';
 import { Button } from '../ui/Button/Button';
+import CategorySelect, { type CategorySelectOption } from '../CategorySelect/CategorySelect';
 import ImgLoader from '../ImgLoader/ImgLoader';
 import Checkbox from '../ui/Checkbox/Checkbox';
 import Radio from '../ui/Radio/Radio';
@@ -22,6 +23,7 @@ interface ProductFormSubmitResult {
 }
 
 interface ProductFormProps {
+  categories: CategorySelectOption[];
   initialData?: ProductInitialData;
   onSubmit?: (data: ProductFormData) => Promise<ProductFormSubmitResult | void>;
 }
@@ -42,7 +44,7 @@ function getErrorMessage(error: unknown) {
     : undefined;
 }
 
-export default function ProductForm({ initialData, onSubmit = async () => {} }: ProductFormProps) {
+export default function ProductForm({ categories, initialData, onSubmit = async () => {} }: ProductFormProps) {
   const [isUploadingImages, setIsUploadingImages] = useState(false);
   const [isRedirecting, setIsRedirecting] = useState(false);
   const {
@@ -56,6 +58,7 @@ export default function ProductForm({ initialData, onSubmit = async () => {} }: 
   } = useForm<ProductFormData>({
     defaultValues: {
       title: initialData?.title ?? '',
+      categoryId: initialData?.categoryId ?? '',
       price: initialData?.price,
       isFree: initialData ? initialData.price === 0 : false,
       condition: initialData?.condition ?? 'new',
@@ -78,6 +81,7 @@ export default function ProductForm({ initialData, onSubmit = async () => {} }: 
     if (!initialData) return;
     reset({
       title: initialData.title,
+      categoryId: initialData.categoryId ?? '',
       price: initialData.price,
       isFree: initialData.price === 0,
       condition: initialData.condition,
@@ -100,6 +104,7 @@ export default function ProductForm({ initialData, onSubmit = async () => {} }: 
       const result = await onSubmit({
         ...data,
         title: data.title.trim(),
+        categoryId: data.categoryId.trim(),
         price: data.isFree ? 0 : Number(data.price),
         description: data.description.trim(),
         imagesUrl: data.imagesUrl.slice(0, 20),
@@ -139,6 +144,27 @@ export default function ProductForm({ initialData, onSubmit = async () => {} }: 
             placeholder='Заголовок товара'
             errorText={getErrorMessage(errors.title)}
             aria-invalid={Boolean(errors.title)}
+          />
+        </div>
+        <div className={styles.productFormField}>
+          <Controller
+            name="categoryId"
+            control={control}
+            rules={{
+              required: 'Выберите категорию товара',
+              validate: (value) => value.trim().length > 0 || 'Выберите категорию товара',
+            }}
+            render={({ field }) => (
+              <CategorySelect
+                categories={categories}
+                name={field.name}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                placeholder="Выберите категорию"
+                errorText={getErrorMessage(errors.categoryId)}
+              />
+            )}
           />
         </div>
         <div className={styles.productPriceInfo}>

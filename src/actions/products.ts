@@ -1,9 +1,9 @@
 "use server";
 
-import { and, eq, gt } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { db } from "@/db";
-import { products, sessions, users } from "@/db/schema";
+import { categories, products, sessions, users } from "@/db/schema";
 import { getAccessSession } from "@/lib/auth";
 import { canBypassProductModeration, getModerationSettings } from "@/lib/moderation";
 import { canManageAnyProduct } from "@/lib/products";
@@ -18,6 +18,7 @@ const UUID_PATTERN =
 
 export interface ProductMutationData {
   title: unknown;
+  categoryId: unknown;
   price: unknown;
   condition: unknown;
   description: unknown;
@@ -37,6 +38,7 @@ function normalizeData(data: ProductMutationData) {
   if (!data || typeof data !== "object") return null;
 
   const title = typeof data.title === "string" ? data.title.trim() : "";
+  const categoryId = typeof data.categoryId === "string" ? data.categoryId.trim() : "";
   const price = data.price;
   const condition = data.condition;
   const description = typeof data.description === "string" ? data.description.trim() : "";
@@ -46,6 +48,7 @@ function normalizeData(data: ProductMutationData) {
   if (
     title.length === 0 ||
     title.length > 255 ||
+    !UUID_PATTERN.test(categoryId) ||
     !Number.isSafeInteger(price) ||
     (price as number) < 0 ||
     (condition !== "new" && condition !== "used") ||
@@ -95,12 +98,43 @@ function normalizeData(data: ProductMutationData) {
   return {
     deliveryMethods: { pickup: delivery.pickup, carrier: delivery.carrier },
     title,
+    categoryId,
     price: price as number,
     condition: condition as ProductCondition,
     description,
     imagesUrl: imagesUrl as string[],
     specifications: normalizedSpecifications,
   };
+}
+
+async function getSelectableCategory(categoryId: string) {
+  const [category] = await db
+    .select({ id: categories.id, slug: categories.slug })
+    .from(categories)
+    .where(
+      and(
+        eq(categories.id, categoryId),
+        isNull(categories.parentId),
+        isNotNull(categories.slug),
+      ),
+    )
+    .limit(1);
+
+  return category ?? null;
+}
+
+async function revalidateCategoryCatalogPath(categoryId: string | null | undefined) {
+  if (!categoryId) return;
+
+  const [category] = await db
+    .select({ slug: categories.slug })
+    .from(categories)
+    .where(eq(categories.id, categoryId))
+    .limit(1);
+
+  if (category?.slug) {
+    revalidatePath(`/catalog/${category.slug}`);
+  }
 }
 
 async function getAuthorizedSession() {
@@ -130,14 +164,17 @@ export async function createProduct(data: ProductMutationData): Promise<ProductM
   if (!session) return { success: false, error: "unauthorized" };
 
   try {
-    const [[author], settings] = await Promise.all([
+    const [[author], settings, category] = await Promise.all([
       db
         .select({ role: users.role })
         .from(users)
         .where(eq(users.id, session.userId))
         .limit(1),
       getModerationSettings(),
+      getSelectableCategory(normalized.categoryId),
     ]);
+
+    if (!category) return { success: false, error: "invalid_input" };
 
     const requiresModeration =
       settings.productModerationEnabled &&
@@ -160,6 +197,9 @@ export async function createProduct(data: ProductMutationData): Promise<ProductM
     revalidatePath("/products/new");
     revalidatePath("/products/used");
     revalidatePath("/products/free");
+    if (category.slug) {
+      revalidatePath(`/catalog/${category.slug}`);
+    }
     revalidatePath(`/product/${product.id}`);
     return { success: true, id: product.id };
   } catch (error) {
@@ -189,13 +229,17 @@ export async function deleteProduct(productId: unknown): Promise<
     const where = canManageAnyProduct(viewer?.role)
       ? eq(products.id, productId)
       : and(eq(products.id, productId), eq(products.seller, session.userId));
-    const [product] = await db.delete(products).where(where).returning({ id: products.id });
+    const [product] = await db
+      .delete(products)
+      .where(where)
+      .returning({ id: products.id, categoryId: products.categoryId });
 
     if (!product) return { success: false, error: "not_found" };
 
     revalidatePath("/");
     revalidatePath("/profile");
     revalidatePath("/profile/favorites");
+    await revalidateCategoryCatalogPath(product.categoryId);
     revalidatePath(`/product/${product.id}`);
     return { success: true, id: product.id };
   } catch (error) {
@@ -219,14 +263,17 @@ export async function updateProduct(
   if (!session) return { success: false, error: "unauthorized" };
 
   try {
-    const [[viewer], settings] = await Promise.all([
+    const [[viewer], settings, category] = await Promise.all([
       db
         .select({ role: users.role })
         .from(users)
         .where(eq(users.id, session.userId))
         .limit(1),
       getModerationSettings(),
+      getSelectableCategory(normalized.categoryId),
     ]);
+
+    if (!category) return { success: false, error: "invalid_input" };
 
     const where = canManageAnyProduct(viewer?.role)
       ? eq(products.id, productId)
@@ -236,6 +283,7 @@ export async function updateProduct(
       .select({
         id: products.id,
         seller: products.seller,
+        categoryId: products.categoryId,
         moderationStatus: products.moderationStatus,
       })
       .from(products)
@@ -296,6 +344,12 @@ export async function updateProduct(
     if (!product) return { success: false, error: "not_found" };
     revalidatePath("/");
     revalidatePath("/profile");
+    if (category.slug) {
+      revalidatePath(`/catalog/${category.slug}`);
+    }
+    if (existingProduct.categoryId && existingProduct.categoryId !== normalized.categoryId) {
+      await revalidateCategoryCatalogPath(existingProduct.categoryId);
+    }
     revalidatePath(`/product/${product.id}`);
     revalidatePath(`/product/${product.id}/edit`);
     return { success: true, id: product.id };

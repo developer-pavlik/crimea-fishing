@@ -13,6 +13,7 @@ export interface ProductDeliveryMethods {
 export interface ProductFormData {
   deliveryMethods: ProductDeliveryMethods;
   title: string;
+  categoryId: string;
   price: number;
   isFree: boolean;
   condition: ProductCondition;
@@ -21,7 +22,8 @@ export interface ProductFormData {
   specifications: ProductSpecificationRow[];
 }
 
-export interface ProductInitialData extends Omit<ProductFormData, "deliveryMethods"> {
+export interface ProductInitialData extends Omit<ProductFormData, "deliveryMethods" | "categoryId"> {
   deliveryMethods?: ProductDeliveryMethods;
+  categoryId?: string | null;
   id?: string;
 }

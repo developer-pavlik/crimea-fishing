@@ -2,13 +2,17 @@ import { redirect } from "next/navigation";
 import ProductForm from "@/components/ProductForm/ProductForm";
 import { createProduct } from "@/actions/products";
 import { getAccessSession } from "@/lib/auth";
+import { getMenuCategories } from "@/lib/categories";
 
 export const metadata = {
   title: "Добавить объявление о продаже снастей | Рыбацкая барахолка",
 };
 
 export default async function AddProductPage() {
-  const session = await getAccessSession();
+  const [session, categories] = await Promise.all([
+    getAccessSession(),
+    getMenuCategories(),
+  ]);
   if (!session) redirect("/login");
 
   async function handleSubmit(data: Parameters<typeof createProduct>[0]) {
@@ -23,5 +27,5 @@ export default async function AddProductPage() {
     };
   }
 
-  return <ProductForm onSubmit={handleSubmit} />;
+  return <ProductForm categories={categories} onSubmit={handleSubmit} />;
 }
