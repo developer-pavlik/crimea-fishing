@@ -216,7 +216,7 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                             )}
                         </div>
                     )}
-                    <section className={styles.card}>
+                    <section className={cn(styles.card, styles.heroCard)}>
                         <div className={styles.heroMeta}>
                             <ProductConditionLabel
                                 className={styles.conditionBadge}
@@ -224,6 +224,13 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                             />
                             {publishedAtLabel && (
                                 <span className={styles.publishedDate}>{publishedAtLabel}</span>
+                            )}
+                        </div>
+                        <div className={styles.mobilePrice}>
+                            {price === 0 ? (
+                                <ProductFreeBadge size="md" />
+                            ) : (
+                                <div className={styles.price}>{formatPrice(price)} ₽</div>
                             )}
                         </div>
                         <h1 className={styles.title}>{title}</h1>
@@ -255,11 +262,13 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                 </div>
                 <aside className={styles.sidebar}>
                     <div className={styles.sidebarCard}>
-                        {price === 0 ? (
-                            <ProductFreeBadge size="lg" />
-                        ) : (
-                            <div className={styles.price}>{formatPrice(price)} ₽</div>
-                        )}
+                        <div className={styles.sidebarPrice}>
+                            {price === 0 ? (
+                                <ProductFreeBadge size="lg" />
+                            ) : (
+                                <div className={styles.price}>{formatPrice(price)} ₽</div>
+                            )}
+                        </div>
                         <div className={styles.actions}>
                             {!isOwner && (
                                 <Button view="primary" className={styles.actionButton}>

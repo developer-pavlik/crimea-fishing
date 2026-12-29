@@ -26,6 +26,16 @@
 
 .thumbs {
     margin-top: 12px;
+
+    @media (max-width: $breakpoint-mobile) {
+        display: none;
+    }
+
+    &:global(.swiper) {
+        @media (max-width: $breakpoint-mobile) {
+            display: none;
+        }
+    }
 }
 
 .thumb {
@@ -95,36 +105,22 @@
     }
 
     @media (max-width: $breakpoint-mobile) {
-        width: 34px;
-        height: 34px;
+        display: none;
     }
 }
 
 .sliderButtonPrev {
     left: 16px;
-
-    @media (max-width: $breakpoint-mobile) {
-        left: 10px;
-    }
 }
 
 .sliderButtonNext {
     right: 16px;
-
-    @media (max-width: $breakpoint-mobile) {
-        right: 10px;
-    }
 }
 
 .sliderButtonIcon {
     width: 20px;
     height: 20px;
     color: currentColor;
-
-    @media (max-width: $breakpoint-mobile) {
-        width: 18px;
-        height: 18px;
-    }
 }
 
 .counter {
