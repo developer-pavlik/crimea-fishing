@@ -3,14 +3,6 @@
 
     @media (max-width: $breakpoint-mobile) {
         padding-bottom: calc(84px + env(safe-area-inset-bottom));
-
-        :global(body:has([data-mobile-product-actions="auth"])) & {
-            padding-bottom: calc(164px + env(safe-area-inset-bottom));
-        }
-
-        :global(body:has([data-mobile-product-actions="guest"])) & {
-            padding-bottom: calc(146px + env(safe-area-inset-bottom));
-        }
     }
 }
 

@@ -29,7 +29,7 @@ export default function MobileProductActions({
     const showChat = !isOwner;
     const showManage = isAuthenticated && canManage;
 
-    if ((!showChat && !showManage) || isCatalogOpen) {
+    if (!showChat && !showManage) {
         return null;
     }
 
@@ -39,8 +39,8 @@ export default function MobileProductActions({
         <div
             className={cn(styles.wrapper, {
                 [styles.wrapper_guest]: !isAuthenticated,
+                [styles.wrapper_hidden]: isCatalogOpen,
             })}
-            data-mobile-product-actions={isAuthenticated ? "auth" : "guest"}
         >
             <div
                 className={styles.panel}
