@@ -29,6 +29,7 @@ import StoreIcon from '../../../public/icons/store.svg';
 import TruckIcon from '../../../public/icons/truck.svg';
 import { formatPrice } from '@/lib/formatPrice';
 import Backlink from '@/components/Backlink/Backlink';
+import MobileProductHeader from '@/components/MobileProductHeader/MobileProductHeader';
 
 
 export interface ProductProps {
@@ -62,9 +63,11 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
     const [isDeleting, setIsDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string>();
     const [isShareCopied, setIsShareCopied] = useState(false);
+    const [isFavorite, setIsFavorite] = useState(inFavorites);
     const shareResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const canShowFavorites = isAuthenticated && (moderationStatus === "approved" || inFavorites);
+    const canShowFavorites = isAuthenticated && (moderationStatus === "approved" || isFavorite);
+    const hasMobilePrimaryActions = !isOwner || (isAuthenticated && canManage);
     const specificationEntries = specifications ? Object.entries(specifications) : [];
     const trimmedDescription = description?.trim();
 
@@ -159,6 +162,15 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
 
     return (
         <div className={styles.product}>
+            <MobileProductHeader
+                productId={id}
+                category={category}
+                inFavorites={isFavorite}
+                canShowFavorites={canShowFavorites}
+                isShareCopied={isShareCopied}
+                onShare={handleShare}
+                onFavoriteChange={setIsFavorite}
+            />
             <nav className={styles.topPanel} aria-label="Навигация">
                 <Backlink variant="ghost" />
                 {category && (
@@ -261,7 +273,11 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                     )}
                 </div>
                 <aside className={styles.sidebar}>
-                    <div className={styles.sidebarCard}>
+                    <div
+                        className={cn(styles.sidebarCard, {
+                            [styles.sidebarCard_emptyMobile]: !hasMobilePrimaryActions,
+                        })}
+                    >
                         <div className={styles.sidebarPrice}>
                             {price === 0 ? (
                                 <ProductFreeBadge size="lg" />
@@ -313,8 +329,9 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                                 {canShowFavorites && (
                                     <ProductFavoritesButton
                                         productId={id}
-                                        isFavorite={inFavorites}
+                                        isFavorite={isFavorite}
                                         variant="button"
+                                        onFavoriteChange={setIsFavorite}
                                     />
                                 )}
                                 <Button

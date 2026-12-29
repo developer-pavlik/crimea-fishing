@@ -9,6 +9,7 @@ import { users } from '@/db/schema';
 import { getAccessSession } from '@/lib/auth';
 import { Button } from '@/components/ui/Button/Button';
 import styles from './Header.module.scss';
+import HeaderShell from './HeaderShell';
 import Search from '../Search/Search';
 import ProductCategoriesMenu from '../ProductCategoriesMenu/ProductCategoriesMenu';
 import Logo from '../Logo/Logo';
@@ -26,7 +27,7 @@ const Header = async () => {
     const isAdmin = !!user?.role && ['moderator', 'admin', 'superadmin'].includes(user.role);
 
     return (
-        <header className={styles.header}>
+        <HeaderShell>
             <div className='container'>
                 <div className={styles.inner}>
                     <Logo className='headerLogo'/>
@@ -66,7 +67,7 @@ const Header = async () => {
                     )}
                 </div>
             </div>
-        </header>
+        </HeaderShell>
     );
 };
 

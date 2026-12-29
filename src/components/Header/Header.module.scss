@@ -8,6 +8,12 @@
     @media (max-width: $breakpoint-mobile) {
        border-radius: 0 0 20px 20px;
     }
+
+    &_hiddenMobile {
+        @media (max-width: $breakpoint-mobile) {
+            display: none;
+        }
+    }
 }
 
 .inner {

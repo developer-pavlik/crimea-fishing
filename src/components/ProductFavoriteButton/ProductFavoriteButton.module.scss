@@ -76,6 +76,61 @@
     fill: none;
 }
 
+.favoriteCircleButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background: #f3f6f9;
+    color: #16364a;
+    cursor: pointer;
+    flex-shrink: 0;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
+
+    &:hover {
+        background: #e8eef4;
+    }
+
+    &:active {
+        transform: scale(0.93);
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary-btn-color);
+        outline-offset: 2px;
+    }
+
+    &:disabled {
+        cursor: wait;
+        opacity: 0.7;
+    }
+
+    &_active {
+        background: #fef2f2;
+        color: #f34545;
+
+        &:hover {
+            background: #fee2e2;
+        }
+
+        .favoriteCircleIcon {
+            fill: #f34545;
+        }
+    }
+}
+
+.favoriteCircleIcon {
+    width: 22px;
+    height: 22px;
+    flex-shrink: 0;
+    fill: none;
+}
+
 .favoriteError {
     width: max-content;
     max-width: min(260px, calc(100vw - 32px));
@@ -90,4 +145,9 @@
     top: 100%;
     left: 0;
     z-index: 10;
+
+    &_right {
+        left: auto;
+        right: 0;
+    }
 }

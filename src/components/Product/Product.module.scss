@@ -261,6 +261,12 @@ span.conditionBadge {
     border-radius: 20px;
     padding: 20px;
     box-shadow: 0 2px 12px rgba(20, 36, 44, 0.06);
+
+    &_emptyMobile {
+        @media (max-width: $breakpoint-mobile) {
+            display: none;
+        }
+    }
 }
 
 .sidebarPrice {
@@ -309,6 +315,10 @@ span.conditionBadge {
 
     &_single {
         grid-template-columns: 1fr;
+    }
+
+    @media (max-width: $breakpoint-mobile) {
+        display: none;
     }
 }
 
@@ -475,8 +485,7 @@ span.conditionBadge {
     margin-bottom: 16px;
 
     @media (max-width: $breakpoint-mobile) {
-        gap: 4px;
-        margin-bottom: 12px;
+        display: none;
     }
 }
 
