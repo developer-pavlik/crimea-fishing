@@ -1,3 +1,5 @@
+export type SearchSort = "relevance" | "price_asc" | "price_desc" | "newest";
+
 export type SearchConditionFilter = "any" | "new" | "used";
 
 export type SearchDeliveryFilter = "any" | "pickup" | "carrier";

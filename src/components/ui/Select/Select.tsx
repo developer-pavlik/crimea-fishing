@@ -9,7 +9,7 @@ import {
     useSelectContext,
 } from "@ariakit/react";
 import cn from "clsx";
-import { useId } from "react";
+import { useEffect, useId, useState } from "react";
 import FieldError from "../FieldError/FieldError";
 import styles from "./Select.module.scss";
 
@@ -46,6 +46,7 @@ export interface SelectProps<T extends string = string> {
     errorText?: string;
     className?: string;
     classNames?: SelectClassNames;
+    closeOnScroll?: boolean;
     "aria-label"?: string;
 }
 
@@ -62,14 +63,26 @@ function Select<T extends string = string>({
     errorText,
     className,
     classNames,
+    closeOnScroll = false,
     "aria-label": ariaLabel,
 }: SelectProps<T>) {
     const autoId = useId();
     const isError = !!errorText;
+    const [open, setOpen] = useState(false);
+
+    useEffect(() => {
+        if (!closeOnScroll || !open) return;
+
+        const handleScroll = () => setOpen(false);
+        window.addEventListener("scroll", handleScroll, { passive: true });
+        return () => window.removeEventListener("scroll", handleScroll);
+    }, [closeOnScroll, open]);
 
     return (
         <div className={cn(styles.field, className, classNames?.field)}>
             <SelectProvider
+                open={open}
+                setOpen={setOpen}
                 value={value}
                 defaultValue={defaultValue}
                 setValue={(v) => {

@@ -8,7 +8,6 @@ import {
 } from "@/lib/search";
 import { parseSearchFilters } from "@/lib/search-filters";
 import type { ProductPage } from "@/types/product-catalog";
-import { pluralizeRu } from "@/lib/pluralize";
 import SearchResults from "@/components/SearchResults/SearchResults";
 import styles from '@/components/SearchResults/SearchResults.module.scss';
 
@@ -73,20 +72,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
     }
 
     return (
-        <>
-            <section>
-                <h1 className={styles.searchResultsTitle}>
-                    Найдено {count} {pluralizeRu(count, ["товар", "товара", "товаров"])} по
-                    запросу «{query}»
-                </h1>
-            </section>
-            <SearchResults
-                initialPage={initialPage}
-                query={query}
-                sort={sort}
-                filters={filters}
-                isAuthenticated={!!session}
-            />
-        </>
+        <SearchResults
+            initialPage={initialPage}
+            totalCount={count}
+            query={query}
+            sort={sort}
+            filters={filters}
+            isAuthenticated={!!session}
+        />
     );
 }

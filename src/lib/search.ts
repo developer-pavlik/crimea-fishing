@@ -9,8 +9,10 @@ import {
     PRODUCTS_PER_PAGE,
     UUID_PATTERN,
 } from "@/lib/products";
-import type { SearchFilters } from "@/lib/search-filters";
+import type { SearchFilters, SearchSort } from "@/lib/search-filters";
 import type { ProductPage } from "@/types/product-catalog";
+
+export type { SearchSort };
 
 export const SEARCH_QUERY_MAX_LENGTH = 100;
 export const SEARCH_SUGGESTIONS_LIMIT = 8;
@@ -93,14 +95,14 @@ export async function countSearchProducts(
     }
 }
 
-export type SearchSort = "relevance" | "price_asc" | "price_desc";
-
 export function parseSearchSort(
     value: string | string[] | null | undefined,
 ): SearchSort {
     const raw = Array.isArray(value) ? value[0] : value;
 
-    return raw === "price_asc" || raw === "price_desc" ? raw : "relevance";
+    return raw === "price_asc" || raw === "price_desc" || raw === "newest"
+        ? raw
+        : "relevance";
 }
 
 interface SearchCursor {
@@ -158,6 +160,19 @@ function decodeSearchCursor(value: string, sort: SearchSort): SearchCursor {
         }
 
         return { sort, id, rank: parsed.rank, createdAt: parsed.createdAt };
+    }
+
+    if (sort === "newest") {
+        if (
+            !("createdAt" in parsed) ||
+            typeof parsed.createdAt !== "string" ||
+            !CURSOR_TIMESTAMP_PATTERN.test(parsed.createdAt) ||
+            !Number.isFinite(Date.parse(parsed.createdAt))
+        ) {
+            throw new InvalidProductCursorError();
+        }
+
+        return { sort, id, createdAt: parsed.createdAt };
     }
 
     if (
@@ -228,6 +243,18 @@ export async function getSearchProductPage({
                     AND ${products.id} < ${cursor.id})
             )`;
         }
+    } else if (sort === "newest") {
+        orderBy = [
+            sql`${normalizedPublishedAt} desc`,
+            sql`${products.id} desc`,
+        ];
+        if (cursor) {
+            const cursorDate = sql`(${cursor.createdAt})::timestamptz`;
+            cursorCondition = sql`(
+                ${normalizedPublishedAt} < ${cursorDate}
+                OR (${normalizedPublishedAt} = ${cursorDate} AND ${products.id} < ${cursor.id})
+            )`;
+        }
     } else {
         const ascending = sort === "price_asc";
         orderBy = [
@@ -296,7 +323,13 @@ export async function getSearchProductPage({
                                     rank: lastRow.rank,
                                     createdAt: lastRow.cursorCreatedAt,
                                 }
-                              : { sort, id: lastRow.id, price: lastRow.price },
+                              : sort === "newest"
+                                ? {
+                                      sort,
+                                      id: lastRow.id,
+                                      createdAt: lastRow.cursorCreatedAt,
+                                  }
+                                : { sort, id: lastRow.id, price: lastRow.price },
                       )
                     : null,
         };
