@@ -3,6 +3,7 @@ import {
     getProductPage,
     InvalidProductCursorError,
 } from "@/lib/products";
+import { parseProfileFiltersFromSearchParams } from "@/lib/profile-filters";
 import { isUserId } from "@/lib/users";
 
 type UserProductsRouteContext = {
@@ -19,7 +20,9 @@ export async function GET(
         return Response.json({ error: "Пользователь не найден." }, { status: 404 });
     }
 
-    const cursor = new URL(request.url).searchParams.get("cursor");
+    const searchParams = new URL(request.url).searchParams;
+    const cursor = searchParams.get("cursor");
+    const filters = parseProfileFiltersFromSearchParams(searchParams);
     const session = await getAccessSession();
 
     try {
@@ -27,6 +30,8 @@ export async function GET(
             cursor,
             viewerId: session?.userId,
             sellerId: id,
+            category: filters.condition,
+            search: filters.search,
         });
 
         return Response.json(page);

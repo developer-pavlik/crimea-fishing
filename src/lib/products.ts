@@ -6,6 +6,7 @@ import { categories, favorites, products, users } from "@/db/schema";
 import type { ProductPage } from "@/types/product-catalog";
 import type { ProductCondition } from "@/types/product-form";
 import type { ProductModerationStatus } from "@/types/product-moderation";
+import type { ProfileProductStatus } from "@/lib/profile-filters";
 
 export const PRODUCTS_PER_PAGE = 20;
 const PRODUCT_MANAGER_ROLES = new Set(["moderator", "admin", "superadmin"]);
@@ -218,6 +219,8 @@ interface ProductPageFilters {
     sellerId?: string;
     favoritedBy?: string;
     includeUnapproved?: boolean;
+    status?: ProfileProductStatus;
+    search?: string;
 }
 
 interface ProductPageOptions extends ProductPageFilters {
@@ -298,6 +301,8 @@ export async function getProductPage({
     sellerId,
     favoritedBy,
     includeUnapproved = false,
+    status,
+    search,
 }: ProductPageOptions): Promise<ProductPage> {
     const cursor = cursorValue === null ? null : decodeCursor(cursorValue);
     const sortTimestampColumn = includeUnapproved
@@ -329,11 +334,27 @@ export async function getProductPage({
           )`
         : sql<boolean>`false`;
     const moderationCondition = includeUnapproved
-        ? undefined
+        ? status === "approved"
+            ? and(
+                  eq(products.moderationStatus, "approved"),
+                  eq(products.isHidden, false),
+              )
+            : status === "pending"
+              ? eq(products.moderationStatus, "pending")
+              : status === "hidden"
+                ? eq(products.isHidden, true)
+                : status === "rejected"
+                  ? eq(products.moderationStatus, "rejected")
+                  : undefined
         : and(
               eq(products.moderationStatus, "approved"),
               eq(products.isHidden, false),
           );
+    const trimmedSearch = search?.trim() ?? "";
+    const escapedSearch = trimmedSearch.replace(/[\\%_]/g, "\\$&");
+    const searchCondition = escapedSearch
+        ? sql<boolean>`lower(${products.title}) like lower(${`%${escapedSearch}%`}) escape '\\'`
+        : undefined;
     const categoryCondition =
         category === "free"
             ? eq(products.price, 0)
@@ -353,6 +374,7 @@ export async function getProductPage({
         : undefined;
     const whereCondition = and(
         moderationCondition,
+        searchCondition,
         cursorCondition,
         categoryCondition,
         sellerCondition,

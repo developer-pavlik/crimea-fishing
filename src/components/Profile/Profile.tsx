@@ -1,22 +1,25 @@
-import type { ReactNode } from 'react';
-import styles from './Profile.module.scss'
-import ProfileInfo from '@/components/ProfileInfo/ProfileInfo';
-import type { PublicUserProfile } from '@/lib/users';
+import type { ReactNode } from "react";
+import styles from "./Profile.module.scss";
+import ProfileInfo from "@/components/ProfileInfo/ProfileInfo";
+import type { PublicUserProfile, UserProfileStats } from "@/lib/users";
 
 type ProfileProps = {
     profile: PublicUserProfile;
+    stats: UserProfileStats;
     isOwnProfile: boolean;
     children?: ReactNode;
 };
 
-const Profile = ({ profile, isOwnProfile, children }: ProfileProps) => {
+const Profile = ({ profile, stats, isOwnProfile, children }: ProfileProps) => {
     return (
         <div className={styles.profile}>
-            <div className={styles.sidebar}>
-                <ProfileInfo profile={profile} isOwnProfile={isOwnProfile} />
-            </div>
+            <ProfileInfo
+                profile={profile}
+                stats={stats}
+                isOwnProfile={isOwnProfile}
+            />
             <div className={styles.content}>
-                {children ?? 'Тут выводится грид товаров.'}
+                {children ?? "Тут выводится грид товаров."}
             </div>
         </div>
     );

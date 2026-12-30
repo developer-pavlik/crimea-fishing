@@ -1,42 +1,68 @@
 import { notFound, redirect } from "next/navigation";
 import { getAccessSession } from "@/lib/auth";
-import { getPublicUserProfile } from "@/lib/users";
+import { getPublicUserProfile, getUserProfileStats } from "@/lib/users";
+import { getInitialProductPage } from "@/lib/products";
+import {
+  buildProfileProductsUrl,
+  parseProfileFiltersFromRecord,
+} from "@/lib/profile-filters";
 import Profile from "@/components/Profile/Profile";
+import ProfileCatalogToolbar from "@/components/ProfileCatalogToolbar/ProfileCatalogToolbar";
 import InfiniteProductGrid from "@/components/InfiniteProductGrid/InfiniteProductGrid";
 import ProductCatalogError from "@/components/ProductCatalogError/ProductCatalogError";
-import { getInitialProductPage } from "@/lib/products";
 import styles from "@/components/Profile/Profile.module.scss";
 
 export const metadata = {
   title: "Профиль | Мое избранное",
 };
 
-export default async function FavoritesPage() {
-  const session = await getAccessSession();
+type FavoritesPageProps = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function FavoritesPage({
+  searchParams,
+}: FavoritesPageProps) {
+  const [session, resolvedSearchParams] = await Promise.all([
+    getAccessSession(),
+    searchParams,
+  ]);
 
   if (!session) {
     redirect("/");
   }
 
-  const profile = await getPublicUserProfile(session.userId);
+  const filters = parseProfileFiltersFromRecord(resolvedSearchParams);
+
+  const [profile, stats, result] = await Promise.all([
+    getPublicUserProfile(session.userId),
+    getUserProfileStats(session.userId, true),
+    getInitialProductPage({
+      viewerId: session.userId,
+      favoritedBy: session.userId,
+      category: filters.condition,
+      search: filters.search,
+    }),
+  ]);
 
   if (!profile) {
     notFound();
   }
 
-  const result = await getInitialProductPage({
-    viewerId: session.userId,
-    favoritedBy: session.userId,
-  });
+  const productsUrl = buildProfileProductsUrl(
+    "/api/profile/favorites",
+    filters,
+  );
 
   return (
-    <Profile profile={profile} isOwnProfile>
+    <Profile profile={profile} stats={stats} isOwnProfile>
+      <ProfileCatalogToolbar filters={filters} stats={stats} />
       {result.ok ? (
         <InfiniteProductGrid
-          key={`/api/profile/favorites:${session.userId}`}
+          key={`${productsUrl}:${session.userId}`}
           className={styles.productGrid}
           initialPage={result.page}
-          productsUrl="/api/profile/favorites"
+          productsUrl={productsUrl}
           isAuthenticated
         />
       ) : (

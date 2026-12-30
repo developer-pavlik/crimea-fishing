@@ -1,6 +1,18 @@
 .profile {
-    display: grid;
-    grid-template-columns: 320px 1fr;
+    display: flex;
+    flex-direction: column;
     gap: 12px;
     position: relative;
+
+    @media (max-width: 560px) {
+        gap: 10px;
+    }
+}
+
+.content {
+    min-width: 0;
+}
+
+.productGrid {
+    width: 100%;
 }
