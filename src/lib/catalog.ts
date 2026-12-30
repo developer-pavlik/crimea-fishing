@@ -172,6 +172,7 @@ export async function getCatalogProductPage({
             .where(
                 and(
                     eq(products.moderationStatus, "approved"),
+                    eq(products.isHidden, false),
                     eq(products.categoryId, categoryId),
                     buildProductFiltersCondition(filters),
                     cursorCondition,

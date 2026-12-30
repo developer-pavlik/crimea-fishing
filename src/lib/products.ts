@@ -70,6 +70,7 @@ export interface ProductDetails {
     canManage: boolean;
     moderationStatus: ProductModerationStatus;
     moderationReason: string | null;
+    isHidden: boolean;
     publishedAt: string | null;
     author: {
         id: string;
@@ -91,12 +92,17 @@ function normalizeSpecifications(value: unknown): Record<string, string> {
     );
 }
 
-export async function getProductById(
+export type ProductViewResult =
+    | { status: "found"; product: ProductDetails }
+    | { status: "hidden" }
+    | { status: "not_found" };
+
+export async function getProductViewById(
     productId: string,
     userId?: string,
-): Promise<ProductDetails | null> {
+): Promise<ProductViewResult> {
     if (!isProductId(productId)) {
-        return null;
+        return { status: "not_found" };
     }
 
     const favoriteExpression = userId
@@ -131,6 +137,7 @@ export async function getProductById(
                 deliveryMethods: products.deliveryMethods,
                 moderationStatus: products.moderationStatus,
                 moderationReason: products.moderationReason,
+                isHidden: products.isHidden,
                 publishedAt: products.publishedAt,
                 isFavorite: favoriteExpression,
                 sellerId: products.seller,
@@ -145,47 +152,63 @@ export async function getProductById(
             .limit(1);
 
         if (!row) {
-            return null;
+            return { status: "not_found" };
         }
 
         const isOwner = userId === row.sellerId;
         const canManage = isOwner || canManageAnyProduct(viewer?.role);
 
         if (row.moderationStatus !== "approved" && !canManage) {
-            return null;
+            return { status: "not_found" };
+        }
+
+        if (row.isHidden && !canManage) {
+            return { status: "hidden" };
         }
 
         return {
-            id: row.id,
-            title: row.title,
-            price: row.price,
-            condition: row.condition,
-            category: row.categoryName
-                ? { name: row.categoryName, slug: row.categorySlug, icon: row.categoryIcon }
-                : null,
-            imagesUrl: row.imagesUrl,
-            description: row.description,
-            specifications: normalizeSpecifications(row.specifications),
-            deliveryMethods: {
-                pickup: row.deliveryMethods?.pickup === true,
-                carrier: row.deliveryMethods?.carrier === true,
-            },
-            isFavorite: row.isFavorite,
-            isOwner,
-            canManage,
-            moderationStatus: row.moderationStatus,
-            moderationReason: canManage ? row.moderationReason : null,
-            publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
-            author: {
-                id: row.sellerId,
-                name: row.sellerName ?? "Пользователь",
-                avatarUrl: row.sellerAvatarUrl,
-                city: row.sellerCity,
+            status: "found",
+            product: {
+                id: row.id,
+                title: row.title,
+                price: row.price,
+                condition: row.condition,
+                category: row.categoryName
+                    ? { name: row.categoryName, slug: row.categorySlug, icon: row.categoryIcon }
+                    : null,
+                imagesUrl: row.imagesUrl,
+                description: row.description,
+                specifications: normalizeSpecifications(row.specifications),
+                deliveryMethods: {
+                    pickup: row.deliveryMethods?.pickup === true,
+                    carrier: row.deliveryMethods?.carrier === true,
+                },
+                isFavorite: row.isFavorite,
+                isOwner,
+                canManage,
+                moderationStatus: row.moderationStatus,
+                moderationReason: canManage ? row.moderationReason : null,
+                isHidden: row.isHidden,
+                publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
+                author: {
+                    id: row.sellerId,
+                    name: row.sellerName ?? "Пользователь",
+                    avatarUrl: row.sellerAvatarUrl,
+                    city: row.sellerCity,
+                },
             },
         };
     } catch (cause) {
         throw new ProductDetailsQueryError(cause);
     }
+}
+
+export async function getProductById(
+    productId: string,
+    userId?: string,
+): Promise<ProductDetails | null> {
+    const result = await getProductViewById(productId, userId);
+    return result.status === "found" ? result.product : null;
 }
 
 
@@ -307,7 +330,10 @@ export async function getProductPage({
         : sql<boolean>`false`;
     const moderationCondition = includeUnapproved
         ? undefined
-        : eq(products.moderationStatus, "approved");
+        : and(
+              eq(products.moderationStatus, "approved"),
+              eq(products.isHidden, false),
+          );
     const categoryCondition =
         category === "free"
             ? eq(products.price, 0)
@@ -341,6 +367,7 @@ export async function getProductPage({
             condition: products.condition,
             imagesUrl: products.imagesUrl,
             moderationStatus: products.moderationStatus,
+            isHidden: products.isHidden,
             cursorCreatedAt: sql<string>`to_char(
                 ${normalizedSortDate} at time zone 'UTC',
                 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'
@@ -369,6 +396,7 @@ export async function getProductPage({
                 imagesUrl,
                 isFavorite,
                 moderationStatus,
+                isHidden,
             }) => ({
                 id,
                 title,
@@ -376,7 +404,7 @@ export async function getProductPage({
                 condition,
                 imagesUrl,
                 isFavorite,
-                ...(includeUnapproved ? { moderationStatus } : {}),
+                ...(includeUnapproved ? { moderationStatus, isHidden } : {}),
             }),
         ),
         hasMore,

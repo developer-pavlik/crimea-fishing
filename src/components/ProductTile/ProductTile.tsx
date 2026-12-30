@@ -71,6 +71,7 @@ export interface ProductTileProps {
     imagesUrl: string[];
     moderationStatus?: ProductModerationStatus;
     showApprovedBadge?: boolean;
+    isHidden?: boolean;
     seller?: ProductTileSeller;
     createdAt?: string;
     className?: string;
@@ -88,6 +89,7 @@ const ProductTile = ({
     imagesUrl,
     moderationStatus,
     showApprovedBadge = false,
+    isHidden = false,
     seller,
     createdAt,
     className,
@@ -212,23 +214,32 @@ const ProductTile = ({
             </Link>
             <div className={styles.topBadges}>
                 <ProductConditionLabel condition={condition} />
-                {moderationStatus && (moderationStatus !== "approved" || showApprovedBadge) && (
-                    <span
-                        className={cn(
-                            styles.moderationBadge,
-                            moderationStatus === "pending"
-                                ? styles.moderationBadgePending
-                                : moderationStatus === "approved"
-                                  ? styles.moderationBadgeApproved
-                                  : styles.moderationBadgeRejected,
+                {(isHidden || (moderationStatus && (moderationStatus !== "approved" || showApprovedBadge))) && (
+                    <div className={styles.statusBadges}>
+                        {isHidden && (
+                            <span className={styles.hiddenBadge}>
+                                Скрыто
+                            </span>
                         )}
-                    >
-                        {MODERATION_BADGE_LABELS[moderationStatus]}
-                    </span>
+                        {moderationStatus && (moderationStatus !== "approved" || showApprovedBadge) && (
+                            <span
+                                className={cn(
+                                    styles.moderationBadge,
+                                    moderationStatus === "pending"
+                                        ? styles.moderationBadgePending
+                                        : moderationStatus === "approved"
+                                          ? styles.moderationBadgeApproved
+                                          : styles.moderationBadgeRejected,
+                                )}
+                            >
+                                {MODERATION_BADGE_LABELS[moderationStatus]}
+                            </span>
+                        )}
+                    </div>
                 )}
             </div>
             <ProductTileMenu items={menuItems} />
-            {!hideFavorite && isAuthenticated && (!moderationStatus || moderationStatus === "approved") && (
+            {!hideFavorite && isAuthenticated && !isHidden && (!moderationStatus || moderationStatus === "approved") && (
                 <ProductFavoriteButton
                     productId={id}
                     isFavorite={favorite}

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import cn from 'clsx';
-import { deleteProduct } from '@/actions/products';
+import { deleteProduct, setProductHidden } from '@/actions/products';
 import ProductTile from '@/components/ProductTile/ProductTile';
 import type { ProductTileMenuItem } from '@/components/ProductTileMenu/ProductTileMenu';
 import PopupConfirmDeleteProduct from '@/components/PopupConfirmDeleteProduct/PopupConfirmDeleteProduct';
@@ -13,9 +13,11 @@ import {
     DEFAULT_ADMIN_PRODUCTS_SELLER,
     DEFAULT_ADMIN_PRODUCTS_SORT,
     DEFAULT_ADMIN_PRODUCTS_STATUS,
+    DEFAULT_ADMIN_PRODUCTS_VISIBILITY,
     isAdminProductsConditionFilter,
     isAdminProductsSort,
     isAdminProductsStatusFilter,
+    isAdminProductsVisibilityFilter,
     normalizeAdminProductsSearch,
     type AdminProductCategoryOption,
     type AdminProductGridItem,
@@ -24,6 +26,7 @@ import {
     type AdminProductsPage,
     type AdminProductsSort,
     type AdminProductsStatusFilter,
+    type AdminProductsVisibilityFilter,
 } from '@/types/admin-products';
 import type { AdminUserGridItem } from '@/types/admin-users';
 import AdminProductsFilters from './AdminProductsFilters/AdminProductsFilters';
@@ -51,6 +54,7 @@ const STATUS_TABS: Array<{
 interface QueryState {
     search: string;
     status: AdminProductsStatusFilter;
+    visibility: AdminProductsVisibilityFilter;
     seller: string;
     category: string;
     condition: AdminProductsConditionFilter;
@@ -156,11 +160,33 @@ function syncStatusSearchParam(nextStatus: AdminProductsStatusFilter) {
     }
 }
 
+function syncVisibilitySearchParam(
+    nextVisibility: AdminProductsVisibilityFilter,
+) {
+    if (typeof window === 'undefined') {
+        return;
+    }
+
+    const url = new URL(window.location.href);
+    if (nextVisibility === DEFAULT_ADMIN_PRODUCTS_VISIBILITY) {
+        url.searchParams.delete('visibility');
+    } else {
+        url.searchParams.set('visibility', nextVisibility);
+    }
+
+    const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+    if (nextUrl !== currentUrl) {
+        window.history.replaceState(window.history.state, '', nextUrl);
+    }
+}
+
 export interface AdminProductsTableProps {
     initialPage: AdminProductsPage | null;
     initialStatusCounts?: AdminProductStatusCounts | null;
     categories?: AdminProductCategoryOption[];
     initialStatus?: AdminProductsStatusFilter;
+    initialVisibility?: AdminProductsVisibilityFilter;
     initialSeller?: string;
     initialSelectedSeller?: AdminUserGridItem | null;
     isInitialLoading?: boolean;
@@ -171,6 +197,7 @@ export default function AdminProductsTable({
     initialStatusCounts = null,
     categories = [],
     initialStatus = DEFAULT_ADMIN_PRODUCTS_STATUS,
+    initialVisibility = DEFAULT_ADMIN_PRODUCTS_VISIBILITY,
     initialSeller = DEFAULT_ADMIN_PRODUCTS_SELLER,
     initialSelectedSeller = null,
     isInitialLoading = false,
@@ -201,6 +228,9 @@ export default function AdminProductsTable({
     const [status, setStatus] = useState<AdminProductsStatusFilter>(
         initialStatus,
     );
+    const [visibility, setVisibility] = useState<AdminProductsVisibilityFilter>(
+        initialVisibility,
+    );
     const [seller, setSeller] = useState<string>(initialSeller);
     const [selectedSeller, setSelectedSeller] =
         useState<AdminUserGridItem | null>(initialSelectedSeller);
@@ -220,6 +250,9 @@ export default function AdminProductsTable({
     const [isModerating, setIsModerating] = useState(false);
     const [moderationError, setModerationError] = useState<string | null>(null);
 
+    const [togglingHiddenId, setTogglingHiddenId] = useState<string | null>(
+        null,
+    );
     const [deleteTarget, setDeleteTarget] =
         useState<AdminProductGridItem | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
@@ -235,6 +268,7 @@ export default function AdminProductsTable({
     const appliedQueryRef = useRef<QueryState>({
         search: '',
         status: initialStatus,
+        visibility: initialVisibility,
         seller: initialSeller,
         category: DEFAULT_ADMIN_PRODUCTS_CATEGORY,
         condition: DEFAULT_ADMIN_PRODUCTS_CONDITION,
@@ -316,6 +350,15 @@ export default function AdminProductsTable({
                         }
                         if (query.status !== DEFAULT_ADMIN_PRODUCTS_STATUS) {
                             url.searchParams.set('status', query.status);
+                        }
+                        if (
+                            query.visibility !==
+                            DEFAULT_ADMIN_PRODUCTS_VISIBILITY
+                        ) {
+                            url.searchParams.set(
+                                'visibility',
+                                query.visibility,
+                            );
                         }
                         if (
                             query.category !== DEFAULT_ADMIN_PRODUCTS_CATEGORY
@@ -482,6 +525,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status: nextStatus,
+                visibility,
                 seller,
                 category,
                 condition,
@@ -503,7 +547,15 @@ export default function AdminProductsTable({
                 return;
             }
             void fetchPage(
-                { search: normalized, status, seller, category, condition, sort },
+                {
+                    search: normalized,
+                    status,
+                    visibility,
+                    seller,
+                    category,
+                    condition,
+                    sort,
+                },
                 null,
                 false,
             );
@@ -528,6 +580,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status,
+                visibility,
                 seller: nextSeller,
                 category,
                 condition,
@@ -548,6 +601,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status,
+                visibility,
                 seller,
                 category: value,
                 condition,
@@ -571,9 +625,35 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status,
+                visibility,
                 seller,
                 category,
                 condition: value,
+                sort,
+            },
+            null,
+            false,
+        );
+    };
+
+    const handleVisibilityChange = (value: string) => {
+        if (
+            !isAdminProductsVisibilityFilter(value) ||
+            value === visibility
+        ) {
+            return;
+        }
+        clearPendingSearch();
+        setVisibility(value);
+        syncVisibilitySearchParam(value);
+        void fetchPage(
+            {
+                search: normalizeAdminProductsSearch(searchInput),
+                status,
+                visibility: value,
+                seller,
+                category,
+                condition,
                 sort,
             },
             null,
@@ -591,6 +671,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status,
+                visibility,
                 seller,
                 category,
                 condition,
@@ -605,11 +686,14 @@ export default function AdminProductsTable({
         clearPendingSearch();
         const isAlreadyDefault =
             searchInput === '' &&
+            visibility === DEFAULT_ADMIN_PRODUCTS_VISIBILITY &&
             seller === DEFAULT_ADMIN_PRODUCTS_SELLER &&
             category === DEFAULT_ADMIN_PRODUCTS_CATEGORY &&
             condition === DEFAULT_ADMIN_PRODUCTS_CONDITION &&
             sort === DEFAULT_ADMIN_PRODUCTS_SORT &&
             appliedQueryRef.current.search === '' &&
+            appliedQueryRef.current.visibility ===
+                DEFAULT_ADMIN_PRODUCTS_VISIBILITY &&
             appliedQueryRef.current.seller === DEFAULT_ADMIN_PRODUCTS_SELLER &&
             appliedQueryRef.current.category ===
                 DEFAULT_ADMIN_PRODUCTS_CATEGORY &&
@@ -619,11 +703,13 @@ export default function AdminProductsTable({
             error === null;
 
         setSearchInput('');
+        setVisibility(DEFAULT_ADMIN_PRODUCTS_VISIBILITY);
         setSeller(DEFAULT_ADMIN_PRODUCTS_SELLER);
         setSelectedSeller(null);
         setCategory(DEFAULT_ADMIN_PRODUCTS_CATEGORY);
         setCondition(DEFAULT_ADMIN_PRODUCTS_CONDITION);
         setSort(DEFAULT_ADMIN_PRODUCTS_SORT);
+        syncVisibilitySearchParam(DEFAULT_ADMIN_PRODUCTS_VISIBILITY);
         syncSellerSearchParam(DEFAULT_ADMIN_PRODUCTS_SELLER);
 
         if (isAlreadyDefault) {
@@ -634,6 +720,7 @@ export default function AdminProductsTable({
             {
                 search: '',
                 status,
+                visibility: DEFAULT_ADMIN_PRODUCTS_VISIBILITY,
                 seller: DEFAULT_ADMIN_PRODUCTS_SELLER,
                 category: DEFAULT_ADMIN_PRODUCTS_CATEGORY,
                 condition: DEFAULT_ADMIN_PRODUCTS_CONDITION,
@@ -667,6 +754,7 @@ export default function AdminProductsTable({
             {
                 search: normalizeAdminProductsSearch(searchInput),
                 status,
+                visibility,
                 seller,
                 category,
                 condition,
@@ -686,6 +774,7 @@ export default function AdminProductsTable({
         sort,
         status,
         statusCounts,
+        visibility,
     ]);
 
     useEffect(() => {
@@ -809,6 +898,53 @@ export default function AdminProductsTable({
         [isModerating, router, status],
     );
 
+    const handleToggleHidden = useCallback(
+        async (product: AdminProductGridItem) => {
+            if (togglingHiddenId === product.id) return;
+
+            setTogglingHiddenId(product.id);
+            try {
+                const nextHidden = !product.isHidden;
+                const result = await setProductHidden(product.id, nextHidden);
+                if (result.success) {
+                    const updatedProduct: AdminProductGridItem = {
+                        ...product,
+                        isHidden: result.isHidden,
+                        hiddenAt: result.isHidden
+                            ? new Date().toISOString()
+                            : null,
+                    };
+
+                    const shouldRemove =
+                        (visibility === 'visible' && result.isHidden) ||
+                        (visibility === 'hidden' && !result.isHidden);
+
+                    if (shouldRemove) {
+                        setItems((prev) =>
+                            prev.filter((item) => item.id !== product.id),
+                        );
+                    } else {
+                        setItems((prev) =>
+                            prev.map((item) =>
+                                item.id === product.id ? updatedProduct : item,
+                            ),
+                        );
+                    }
+
+                    setSelectedProduct((prev) =>
+                        prev && prev.id === product.id ? updatedProduct : prev,
+                    );
+                    router.refresh();
+                }
+            } finally {
+                setTogglingHiddenId((current) =>
+                    current === product.id ? null : current,
+                );
+            }
+        },
+        [router, togglingHiddenId, visibility],
+    );
+
     const handleRequestDelete = useCallback((product: AdminProductGridItem) => {
         setDeleteError(undefined);
         setDeleteTarget(product);
@@ -902,6 +1038,12 @@ export default function AdminProductsTable({
 
         menuItems.push(
             {
+                id: 'toggle-hidden',
+                label: product.isHidden ? 'Показать' : 'Скрыть',
+                disabled: togglingHiddenId === product.id,
+                onClick: () => void handleToggleHidden(product),
+            },
+            {
                 id: 'open-site',
                 label: 'Открыть на сайте',
                 onClick: () => {
@@ -975,11 +1117,13 @@ export default function AdminProductsTable({
                 selectedSeller={selectedSeller}
                 category={category}
                 condition={condition}
+                visibility={visibility}
                 sort={sort}
                 onSearchChange={handleSearchChange}
                 onSellerChange={handleSellerChange}
                 onCategoryChange={handleCategoryChange}
                 onConditionChange={handleConditionChange}
+                onVisibilityChange={handleVisibilityChange}
                 onSortChange={handleSortChange}
                 onReset={handleReset}
             />
@@ -1002,6 +1146,7 @@ export default function AdminProductsTable({
                                 imagesUrl={item.imagesUrl}
                                 moderationStatus={item.moderationStatus}
                                 showApprovedBadge
+                                isHidden={item.isHidden}
                                 seller={item.seller}
                                 createdAt={item.createdAt}
                                 isFavorite={false}

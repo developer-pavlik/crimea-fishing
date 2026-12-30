@@ -121,6 +121,16 @@ export default function AdminProductModerationModal({
                         >
                             {STATUS_LABELS[product.moderationStatus]}
                         </span>
+                        {product.isHidden && (
+                            <span
+                                className={cn(
+                                    styles.statusBadge,
+                                    styles.statusBadge_hidden,
+                                )}
+                            >
+                                Скрыто
+                            </span>
+                        )}
                         <ProductConditionLabel condition={product.condition} />
                         {product.categoryName ? (
                             <span className={styles.categoryBadge}>

@@ -221,6 +221,12 @@ span.conditionBadge {
     color: #912018;
 }
 
+.moderationBannerHidden {
+    background-color: #f1f5f9;
+    border-color: #cbd5e1;
+    color: #334155;
+}
+
 .moderationBannerTitle {
     font-size: 15px;
     font-weight: 600;
@@ -299,6 +305,13 @@ span.conditionBadge {
         justify-content: center;
         gap: 8px;
     }
+}
+
+.actionError {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.4;
+    color: #b42318;
 }
 
 .actionIcon {

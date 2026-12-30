@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
-import { deleteProduct } from '@/actions/products'
+import { deleteProduct, setProductHidden } from '@/actions/products'
 import PopupConfirmDeleteProduct from '@/components/PopupConfirmDeleteProduct/PopupConfirmDeleteProduct'
 import styles from './Product.module.scss'
 import { Button } from '@/components/ui/Button/Button'
@@ -21,6 +21,8 @@ import ChatIcon from '../../../public/icons/chat.svg';
 import CheckmarkIcon from '../../../public/icons/checkmark.svg';
 import DeleteIcon from '../../../public/icons/delete.svg';
 import EditIcon from '../../../public/icons/edit.svg';
+import EyeIcon from '../../../public/icons/eye.svg';
+import EyeOffIcon from '../../../public/icons/eye-off.svg';
 import DefaultUserIcon from '../../../public/icons/fisherman.svg';
 import LocationIcon from '../../../public/icons/location.svg';
 import NextIcon from '../../../public/icons/next.svg';
@@ -49,6 +51,7 @@ export interface ProductProps {
     canManage: boolean;
     moderationStatus: ProductModerationStatus;
     moderationReason?: string | null;
+    isHidden: boolean;
     publishedAtLabel?: string | null;
     author:  {
         id: string;
@@ -58,16 +61,19 @@ export interface ProductProps {
     };
 }
 
-const Product: React.FC<ProductProps> = ({ id, title, price, condition, category, description, specifications, deliveryMethods, author, imagesUrl, inFavorites, isAuthenticated, isOwner, canManage, moderationStatus, moderationReason, publishedAtLabel }) => {
+const Product: React.FC<ProductProps> = ({ id, title, price, condition, category, description, specifications, deliveryMethods, author, imagesUrl, inFavorites, isAuthenticated, isOwner, canManage, moderationStatus, moderationReason, isHidden, publishedAtLabel }) => {
     const router = useRouter();
     const [isDeletePopupOpen, setIsDeletePopupOpen] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [deleteError, setDeleteError] = useState<string>();
+    const [hidden, setHidden] = useState(isHidden);
+    const [isTogglingHidden, setIsTogglingHidden] = useState(false);
+    const [visibilityError, setVisibilityError] = useState<string | null>(null);
     const [isShareCopied, setIsShareCopied] = useState(false);
     const [isFavorite, setIsFavorite] = useState(inFavorites);
     const shareResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    const canShowFavorites = isAuthenticated && (moderationStatus === "approved" || isFavorite);
+    const canShowFavorites = isAuthenticated && ((moderationStatus === "approved" && !hidden) || isFavorite);
     const specificationEntries = specifications ? Object.entries(specifications) : [];
     const trimmedDescription = description?.trim();
 
@@ -160,6 +166,35 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
         setIsDeletePopupOpen(true);
     };
 
+    const handleToggleHidden = async () => {
+        if (isTogglingHidden) return;
+
+        setIsTogglingHidden(true);
+        setVisibilityError(null);
+
+        try {
+            const nextHidden = !hidden;
+            const result = await setProductHidden(id, nextHidden);
+            if (result.success) {
+                setHidden(result.isHidden);
+                router.refresh();
+                return;
+            }
+
+            const errorMessages = {
+                unauthorized: "Требуется авторизация.",
+                invalid_input: "Некорректный товар.",
+                not_found: "Товар не найден или недоступен.",
+                server_error: "Не удалось изменить видимость. Попробуйте ещё раз.",
+            } as const;
+            setVisibilityError(errorMessages[result.error]);
+        } catch {
+            setVisibilityError("Не удалось изменить видимость. Попробуйте ещё раз.");
+        } finally {
+            setIsTogglingHidden(false);
+        }
+    };
+
     return (
         <div className={styles.product}>
             <MobileProductHeader
@@ -193,6 +228,22 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
             </nav>
             <div className={styles.content}>
                 <div className={styles.main}>
+                    {hidden && (
+                        <div
+                            className={cn(
+                                styles.moderationBanner,
+                                styles.moderationBannerHidden,
+                            )}
+                            role="status"
+                        >
+                            <div className={styles.moderationBannerTitle}>
+                                Объявление скрыто
+                            </div>
+                            <p className={styles.moderationBannerText}>
+                                Сейчас его не видят другие пользователи в каталоге, поиске и по прямой ссылке. Вы можете вернуть его в любой момент.
+                            </p>
+                        </div>
+                    )}
                     {moderationStatus !== "approved" && (
                         <div
                             className={cn(
@@ -291,6 +342,25 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                             {isAuthenticated && canManage && (
                                 <>
                                     <Button
+                                        type="button"
+                                        view="muted"
+                                        className={styles.actionButton}
+                                        disabled={isTogglingHidden}
+                                        onClick={handleToggleHidden}
+                                    >
+                                        {hidden ? (
+                                            <>
+                                                <EyeIcon className={styles.actionIcon} />
+                                                <span>Показать</span>
+                                            </>
+                                        ) : (
+                                            <>
+                                                <EyeOffIcon className={styles.actionIcon} />
+                                                <span>Скрыть</span>
+                                            </>
+                                        )}
+                                    </Button>
+                                    <Button
                                         asLink
                                         href={`/product/${id}/edit`}
                                         view="muted"
@@ -307,6 +377,11 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                                         <DeleteIcon className={styles.actionIcon} />
                                         <span>Удалить</span>
                                     </Button>
+                                    {visibilityError && (
+                                        <p className={styles.actionError} role="alert">
+                                            {visibilityError}
+                                        </p>
+                                    )}
                                 </>
                             )}
                             <div
@@ -401,6 +476,9 @@ const Product: React.FC<ProductProps> = ({ id, title, price, condition, category
                 isAuthenticated={isAuthenticated}
                 isOwner={isOwner}
                 canManage={canManage}
+                isHidden={hidden}
+                isTogglingHidden={isTogglingHidden}
+                onToggleHidden={handleToggleHidden}
                 onDeleteClick={openDeletePopup}
             />
             {isAuthenticated && canManage && (

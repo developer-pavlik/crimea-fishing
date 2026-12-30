@@ -101,6 +101,8 @@ export const products = pgTable(
     moderatedBy: uuid("moderated_by"),
     moderatedAt: timestamp("moderated_at", { withTimezone: true, mode: "date" }),
     moderationReason: text("moderation_reason"),
+    isHidden: boolean("is_hidden").default(false).notNull(),
+    hiddenAt: timestamp("hidden_at", { withTimezone: true, mode: "date" }),
     publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),
     createdAt: timestamp("created_at", { withTimezone: true, mode: "date" }).defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).defaultNow(),
@@ -131,7 +133,7 @@ export const products = pgTable(
         sql`coalesce(${table.publishedAt}, '1970-01-01 00:00:00+00'::timestamptz) DESC`,
         table.id.desc(),
       )
-      .where(sql`${table.moderationStatus} = 'approved'`),
+      .where(sql`${table.moderationStatus} = 'approved' AND ${table.isHidden} = false`),
     index("products_pending_moderation_idx")
       .on(table.createdAt, table.id)
       .where(sql`${table.moderationStatus} = 'pending'`),

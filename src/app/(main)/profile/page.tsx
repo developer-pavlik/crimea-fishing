@@ -39,6 +39,7 @@ export default async function ProfilePage() {
           initialPage={result.page}
           productsUrl="/api/profile/products"
           isAuthenticated
+          enableOwnerActions
         />
       ) : (
         <ProductCatalogError />

@@ -15,9 +15,11 @@ import {
     DEFAULT_ADMIN_PRODUCTS_SELLER,
     DEFAULT_ADMIN_PRODUCTS_SORT,
     DEFAULT_ADMIN_PRODUCTS_STATUS,
+    DEFAULT_ADMIN_PRODUCTS_VISIBILITY,
     MAX_MODERATION_REASON_LENGTH,
     UNCATEGORIZED_CATEGORY_FILTER,
     isAdminProductsStatusFilter,
+    isAdminProductsVisibilityFilter,
     normalizeAdminProductsSearch,
     type AdminModerationSettingsData,
     type AdminProductCategoryOption,
@@ -27,6 +29,7 @@ import {
     type AdminProductsPage,
     type AdminProductsSort,
     type AdminProductsStatusFilter,
+    type AdminProductsVisibilityFilter,
 } from "@/types/admin-products";
 import {
     DEFAULT_USER_NAME,
@@ -191,6 +194,7 @@ export interface AdminProductsPageOptions {
     cursor?: string | null;
     search?: string;
     status?: AdminProductsStatusFilter;
+    visibility?: AdminProductsVisibilityFilter;
     category?: string;
     seller?: string;
     condition?: AdminProductsConditionFilter;
@@ -202,6 +206,7 @@ export async function getAdminProductsPage({
     cursor: cursorValue = null,
     search: rawSearch = "",
     status = DEFAULT_ADMIN_PRODUCTS_STATUS,
+    visibility = DEFAULT_ADMIN_PRODUCTS_VISIBILITY,
     category = DEFAULT_ADMIN_PRODUCTS_CATEGORY,
     seller = DEFAULT_ADMIN_PRODUCTS_SELLER,
     condition = DEFAULT_ADMIN_PRODUCTS_CONDITION,
@@ -220,6 +225,13 @@ export async function getAdminProductsPage({
     let statusCondition: SQL | undefined;
     if (status !== "all") {
         statusCondition = eq(products.moderationStatus, status);
+    }
+
+    let visibilityCondition: SQL | undefined;
+    if (visibility === "visible") {
+        visibilityCondition = eq(products.isHidden, false);
+    } else if (visibility === "hidden") {
+        visibilityCondition = eq(products.isHidden, true);
     }
 
     let categoryCondition: SQL | undefined;
@@ -313,6 +325,8 @@ export async function getAdminProductsPage({
                     moderationReason: products.moderationReason,
                     moderatedAt: products.moderatedAt,
                     moderatedByUsername: moderatorUser.username,
+                    isHidden: products.isHidden,
+                    hiddenAt: products.hiddenAt,
                     publishedAt: products.publishedAt,
                     createdAt: products.createdAt,
                     sellerId: sellerUser.id,
@@ -334,6 +348,7 @@ export async function getAdminProductsPage({
                 .where(
                     and(
                         statusCondition,
+                        visibilityCondition,
                         categoryCondition,
                         sellerCondition,
                         conditionFilter,
@@ -368,6 +383,8 @@ export async function getAdminProductsPage({
             moderationReason: row.moderationReason,
             moderatedAt: row.moderatedAt ? row.moderatedAt.toISOString() : null,
             moderatedByName: row.moderatedByUsername?.trim() || null,
+            isHidden: row.isHidden,
+            hiddenAt: row.hiddenAt ? row.hiddenAt.toISOString() : null,
             publishedAt: row.publishedAt ? row.publishedAt.toISOString() : null,
             createdAt: (row.createdAt ?? new Date(0)).toISOString(),
             seller: {
@@ -570,6 +587,7 @@ async function getAdminProductSellerOption(
 export async function getInitialAdminProductsPage(options?: {
     seller?: string;
     status?: AdminProductsStatusFilter;
+    visibility?: AdminProductsVisibilityFilter;
 }): Promise<
     | {
           ok: true;
@@ -597,9 +615,20 @@ export async function getInitialAdminProductsPage(options?: {
                 ? options.status
                 : DEFAULT_ADMIN_PRODUCTS_STATUS;
 
+        const visibility =
+            options?.visibility &&
+            isAdminProductsVisibilityFilter(options.visibility)
+                ? options.visibility
+                : DEFAULT_ADMIN_PRODUCTS_VISIBILITY;
+
         const [page, statusCounts, categoryOptions, selectedSeller] =
             await Promise.all([
-                getAdminProductsPage({ cursor: null, seller, status }),
+                getAdminProductsPage({
+                    cursor: null,
+                    seller,
+                    status,
+                    visibility,
+                }),
                 getAdminProductStatusCounts(),
                 getAdminProductCategories(),
                 seller !== DEFAULT_ADMIN_PRODUCTS_SELLER

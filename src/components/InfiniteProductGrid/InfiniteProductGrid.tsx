@@ -1,8 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import cn from "clsx";
-import ProductTile from "../ProductTile/ProductTile";
+import { deleteProduct, setProductHidden } from "@/actions/products";
+import ProductTile, { type ProductTileProps } from "../ProductTile/ProductTile";
+import type { ProductTileMenuItem } from "../ProductTileMenu/ProductTileMenu";
+import PopupConfirmDeleteProduct from "../PopupConfirmDeleteProduct/PopupConfirmDeleteProduct";
 import type { ProductPage } from "@/types/product-catalog";
 import styles from "./InfiniteProductGrid.module.scss";
 
@@ -76,6 +80,7 @@ export interface InfiniteProductGridProps {
     initialPage: ProductPage;
     isAuthenticated: boolean;
     productsUrl?: string;
+    enableOwnerActions?: boolean;
 }
 
 export default function InfiniteProductGrid({
@@ -83,13 +88,19 @@ export default function InfiniteProductGrid({
     initialPage,
     isAuthenticated,
     productsUrl = "/api/products",
+    enableOwnerActions = false,
 }: InfiniteProductGridProps) {
+    const router = useRouter();
     const [items, setItems] = useState(initialPage.items);
     const [nextCursor, setNextCursor] = useState(initialPage.nextCursor);
     const [hasMore, setHasMore] = useState(initialPage.hasMore);
     const [hasLoadedMore, setHasLoadedMore] = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [togglingHiddenId, setTogglingHiddenId] = useState<string | null>(null);
+    const [deleteTarget, setDeleteTarget] = useState<ProductTileProps | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+    const [deleteError, setDeleteError] = useState<string | undefined>(undefined);
     const sentinelRef = useRef<HTMLDivElement | null>(null);
     const loadingRef = useRef(false);
     const mountedRef = useRef(false);
@@ -262,6 +273,88 @@ export default function InfiniteProductGrid({
         return () => observer.disconnect();
     }, [error, hasMore, isLoading, loadMore]);
 
+    const handleToggleHidden = useCallback(
+        async (item: ProductTileProps) => {
+            if (togglingHiddenId === item.id) return;
+
+            setTogglingHiddenId(item.id);
+            try {
+                const nextHidden = !item.isHidden;
+                const result = await setProductHidden(item.id, nextHidden);
+                if (result.success) {
+                    setItems((prev) =>
+                        prev.map((current) =>
+                            current.id === item.id
+                                ? { ...current, isHidden: result.isHidden }
+                                : current,
+                        ),
+                    );
+                    router.refresh();
+                }
+            } finally {
+                setTogglingHiddenId((current) =>
+                    current === item.id ? null : current,
+                );
+            }
+        },
+        [router, togglingHiddenId],
+    );
+
+    const handleRequestDelete = useCallback((item: ProductTileProps) => {
+        setDeleteError(undefined);
+        setDeleteTarget(item);
+    }, []);
+
+    const handleConfirmDelete = useCallback(async () => {
+        if (!deleteTarget || isDeleting) return;
+
+        setIsDeleting(true);
+        setDeleteError(undefined);
+
+        try {
+            const result = await deleteProduct(deleteTarget.id);
+            if (result.success) {
+                const deletedId = deleteTarget.id;
+                setItems((prev) => prev.filter((item) => item.id !== deletedId));
+                setDeleteTarget(null);
+                router.refresh();
+                return;
+            }
+
+            const errorMessages = {
+                unauthorized: "Требуется авторизация.",
+                invalid_input: "Некорректный товар.",
+                not_found: "Товар уже удалён или недоступен.",
+                server_error: "Не удалось удалить товар. Попробуйте ещё раз.",
+            } as const;
+            setDeleteError(errorMessages[result.error]);
+        } catch {
+            setDeleteError("Не удалось удалить товар. Попробуйте ещё раз.");
+        } finally {
+            setIsDeleting(false);
+        }
+    }, [deleteTarget, isDeleting, router]);
+
+    const buildOwnerMenuItems = (item: ProductTileProps): ProductTileMenuItem[] => [
+        {
+            id: "toggle-hidden",
+            label: item.isHidden ? "Показать" : "Скрыть",
+            disabled: togglingHiddenId === item.id,
+            onClick: () => void handleToggleHidden(item),
+        },
+        {
+            id: "edit",
+            label: "Редактировать",
+            onClick: () => router.push(`/product/${item.id}/edit`),
+        },
+        {
+            id: "delete",
+            label: "Удалить",
+            variant: "danger",
+            onClick: () => handleRequestDelete(item),
+        },
+    ];
+
     return (
         <>
             <div className={cn(styles.productGrid, className)}>
@@ -270,6 +363,11 @@ export default function InfiniteProductGrid({
                         key={item.id}
                         {...item}
                         isAuthenticated={isAuthenticated}
+                        menuItems={
+                            enableOwnerActions
+                                ? buildOwnerMenuItems(item)
+                                : item.menuItems
+                        }
                     />
                 ))}
             </div>
@@ -303,6 +401,21 @@ export default function InfiniteProductGrid({
                     Вы посмотрели все товары.
                 </div>
             ) : null}
+            {enableOwnerActions && (
+                <PopupConfirmDeleteProduct
+                    open={deleteTarget !== null}
+                    setOpen={(nextOpen) => {
+                        if (!nextOpen && !isDeleting) {
+                            setDeleteTarget(null);
+                            setDeleteError(undefined);
+                        }
+                    }}
+                    productTitle={deleteTarget?.title ?? ""}
+                    onConfirm={() => void handleConfirmDelete()}
+                    isLoading={isDeleting}
+                    error={deleteError}
+                />
+            )}
         </>
     );
 }

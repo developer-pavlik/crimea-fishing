@@ -11,9 +11,11 @@ import {
     DEFAULT_ADMIN_PRODUCTS_SELLER,
     DEFAULT_ADMIN_PRODUCTS_SORT,
     DEFAULT_ADMIN_PRODUCTS_STATUS,
+    DEFAULT_ADMIN_PRODUCTS_VISIBILITY,
     isAdminProductsConditionFilter,
     isAdminProductsSort,
     isAdminProductsStatusFilter,
+    isAdminProductsVisibilityFilter,
     normalizeAdminProductsSearch,
 } from "@/types/admin-products";
 
@@ -38,6 +40,7 @@ export async function GET(request: Request) {
         const searchParams = new URL(request.url).searchParams;
         const cursor = searchParams.get("cursor");
         const statusValue = searchParams.get("status");
+        const visibilityValue = searchParams.get("visibility");
         const categoryValue = searchParams.get("category");
         const sellerValue = searchParams.get("seller");
         const conditionValue = searchParams.get("condition");
@@ -48,6 +51,16 @@ export async function GET(request: Request) {
         if (statusValue !== null && !isAdminProductsStatusFilter(statusValue)) {
             return Response.json(
                 { error: "Некорректный фильтр статуса модерации." },
+                { status: 400 },
+            );
+        }
+
+        if (
+            visibilityValue !== null &&
+            !isAdminProductsVisibilityFilter(visibilityValue)
+        ) {
+            return Response.json(
+                { error: "Некорректный фильтр видимости." },
                 { status: 400 },
             );
         }
@@ -93,6 +106,7 @@ export async function GET(request: Request) {
             cursor,
             search,
             status: statusValue ?? DEFAULT_ADMIN_PRODUCTS_STATUS,
+            visibility: visibilityValue ?? DEFAULT_ADMIN_PRODUCTS_VISIBILITY,
             category: categoryValue ?? DEFAULT_ADMIN_PRODUCTS_CATEGORY,
             seller: sellerValue ?? DEFAULT_ADMIN_PRODUCTS_SELLER,
             condition: conditionValue ?? DEFAULT_ADMIN_PRODUCTS_CONDITION,

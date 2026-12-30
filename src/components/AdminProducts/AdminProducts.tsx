@@ -11,7 +11,9 @@ import {
     canManageModerationSettings,
     DEFAULT_ADMIN_PRODUCTS_SELLER,
     DEFAULT_ADMIN_PRODUCTS_STATUS,
+    DEFAULT_ADMIN_PRODUCTS_VISIBILITY,
     isAdminProductsStatusFilter,
+    isAdminProductsVisibilityFilter,
 } from '@/types/admin-products';
 import styles from './AdminProducts.module.scss';
 
@@ -31,6 +33,7 @@ interface AdminProductsProps {
     searchParams?: Promise<{
         seller?: string | string[];
         status?: string | string[];
+        visibility?: string | string[];
     }>;
 }
 
@@ -51,18 +54,27 @@ async function AdminProductsTableLoader({
             ? rawStatus
             : DEFAULT_ADMIN_PRODUCTS_STATUS;
 
+    const rawVisibility = resolvedSearchParams?.visibility;
+    const initialVisibility =
+        typeof rawVisibility === 'string' &&
+        isAdminProductsVisibilityFilter(rawVisibility)
+            ? rawVisibility
+            : DEFAULT_ADMIN_PRODUCTS_VISIBILITY;
+
     const result = await getInitialAdminProductsPage({
         seller: initialSeller,
         status: initialStatus,
+        visibility: initialVisibility,
     });
 
     return (
         <AdminProductsTable
-            key={`${initialSeller}:${initialStatus}`}
+            key={`${initialSeller}:${initialStatus}:${initialVisibility}`}
             initialPage={result.ok ? result.page : null}
             initialStatusCounts={result.ok ? result.statusCounts : null}
             categories={result.ok ? result.categories : []}
             initialStatus={initialStatus}
+            initialVisibility={initialVisibility}
             initialSeller={initialSeller}
             initialSelectedSeller={result.ok ? result.selectedSeller : null}
         />

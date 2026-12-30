@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import HiddenProductStub from "@/components/HiddenProductStub/HiddenProductStub";
 import Product from "@/components/Product/Product";
 import { getAccessSession } from "@/lib/auth";
 import {
-    getProductById,
+    getProductViewById,
     ProductDetailsQueryError,
 } from "@/lib/products";
 
@@ -11,20 +12,34 @@ interface ProductPageProps {
     params: Promise<{ id: string }>;
 }
 
-async function loadProduct(id: string) {
+async function loadProductView(id: string) {
     const session = await getAccessSession();
-    return getProductById(id, session?.userId);
+    return getProductViewById(id, session?.userId);
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
     const { id } = await params;
 
     try {
-        const product = await loadProduct(id);
+        const view = await loadProductView(id);
 
-        return {
-            title: product?.title ?? "Товар",
-        };
+        if (view.status === "hidden") {
+            return {
+                title: "Объявление скрыто",
+                robots: { index: false, follow: false },
+            };
+        }
+
+        if (view.status === "found") {
+            return {
+                title: view.product.title,
+                ...(view.product.isHidden
+                    ? { robots: { index: false, follow: false } }
+                    : {}),
+            };
+        }
+
+        return { title: "Товар" };
     } catch {
         return { title: "Товар" };
     }
@@ -63,10 +78,10 @@ function formatPublishedAt(publishedAt: string | null): string | null {
 export default async function ProductPage({ params }: ProductPageProps) {
     const { id } = await params;
     const session = await getAccessSession();
-    let product;
+    let view;
 
     try {
-        product = await getProductById(id, session?.userId);
+        view = await getProductViewById(id, session?.userId);
     } catch (error) {
         if (error instanceof ProductDetailsQueryError) {
             console.error("Failed to load product page", error.cause);
@@ -75,9 +90,15 @@ export default async function ProductPage({ params }: ProductPageProps) {
         throw error;
     }
 
-    if (!product) {
+    if (view.status === "not_found") {
         notFound();
     }
+
+    if (view.status === "hidden") {
+        return <HiddenProductStub />;
+    }
+
+    const { product } = view;
 
     return (
         <Product
@@ -96,6 +117,7 @@ export default async function ProductPage({ params }: ProductPageProps) {
             canManage={product.canManage}
             moderationStatus={product.moderationStatus}
             moderationReason={product.moderationReason}
+            isHidden={product.isHidden}
             publishedAtLabel={formatPublishedAt(product.publishedAt)}
             author={product.author}
         />

@@ -35,6 +35,16 @@
     display: flex;
     align-items: center;
     gap: 8px;
+
+    &_compact {
+        padding: 6px;
+        gap: 6px;
+    }
+
+    @media (max-width: 390px) {
+        padding: 6px;
+        gap: 6px;
+    }
 }
 
 .chatButton {
@@ -51,9 +61,18 @@
         align-items: center;
         justify-content: center;
         gap: 7px;
-        white-space: nowrap;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        max-width: 100%;
+        min-width: 0;
+    }
+
+    &_compact {
+        min-height: 42px;
+        padding: 0 10px;
+        font-size: 13.5px;
+
+        > span {
+            gap: 6px;
+        }
     }
 }
 
@@ -68,22 +87,46 @@
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 7px;
-        white-space: nowrap;
+        gap: 6px;
+        max-width: 100%;
+        min-width: 0;
     }
 
     &_labeled {
         width: auto;
-        flex: 1;
+        flex: 1 1 auto;
         min-width: 0;
         padding: 0 12px;
         font-size: 14px;
         font-weight: 600;
+
+        @media (max-width: 390px) {
+            padding: 0 10px;
+            font-size: 13px;
+        }
     }
+
+    &_compact {
+        width: 40px;
+        min-height: 42px;
+    }
+}
+
+.buttonText {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .icon {
     width: 19px;
     height: 19px;
     flex-shrink: 0;
+
+    .manageButton_compact &,
+    .chatButton_compact & {
+        width: 18px;
+        height: 18px;
+    }
 }

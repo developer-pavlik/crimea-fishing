@@ -56,6 +56,7 @@ export async function setFavorite(
         ? and(
             eq(products.id, productId),
             eq(products.moderationStatus, "approved"),
+            eq(products.isHidden, false),
           )
         : eq(products.id, productId),
     )

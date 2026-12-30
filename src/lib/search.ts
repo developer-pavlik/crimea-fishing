@@ -81,6 +81,7 @@ export async function countSearchProducts(
             .where(
                 and(
                     eq(products.moderationStatus, "approved"),
+                    eq(products.isHidden, false),
                     buildProductSearchCondition(query),
                     buildProductFiltersCondition(filters),
                 ),
@@ -260,6 +261,7 @@ export async function getSearchProductPage({
             .where(
                 and(
                     eq(products.moderationStatus, "approved"),
+                    eq(products.isHidden, false),
                     buildProductSearchCondition(query),
                     buildProductFiltersCondition(filters),
                     cursorCondition,
@@ -338,6 +340,7 @@ export async function getSearchSuggestions(
                     word_similarity(${lowered}, lower(${products.title})) AS score
                 FROM ${products}
                 WHERE ${products.moderationStatus} = 'approved'
+                    AND ${products.isHidden} = false
                     AND (
                         lower(${products.title}) LIKE ${contains}
                         OR ${lowered} <% lower(${products.title})

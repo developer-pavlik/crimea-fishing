@@ -218,8 +218,17 @@
     pointer-events: none;
 }
 
-.moderationBadge {
+.statusBadges {
     margin-left: auto;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+.moderationBadge,
+.hiddenBadge {
     display: inline-flex;
     align-items: center;
     padding: 4px 8px;
@@ -227,6 +236,11 @@
     font-size: 12px;
     font-weight: 600;
     line-height: 1.2;
+}
+
+.hiddenBadge {
+    background-color: #e2e8f0;
+    color: #334155;
 }
 
 .moderationBadgePending {

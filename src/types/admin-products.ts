@@ -3,10 +3,12 @@ import type { ProductCondition } from "@/types/product-form";
 import type { ProductModerationStatus } from "@/types/product-moderation";
 
 export type AdminProductsStatusFilter = "all" | ProductModerationStatus;
+export type AdminProductsVisibilityFilter = "all" | "visible" | "hidden";
 export type AdminProductsConditionFilter = "all" | ProductCondition;
 export type AdminProductsSort = "newest" | "oldest" | "price_asc" | "price_desc";
 
 export const DEFAULT_ADMIN_PRODUCTS_STATUS: AdminProductsStatusFilter = "all";
+export const DEFAULT_ADMIN_PRODUCTS_VISIBILITY: AdminProductsVisibilityFilter = "all";
 export const DEFAULT_ADMIN_PRODUCTS_CATEGORY = "all";
 export const DEFAULT_ADMIN_PRODUCTS_SELLER = "all";
 export const UNCATEGORIZED_CATEGORY_FILTER = "uncategorized";
@@ -20,6 +22,12 @@ export const ADMIN_PRODUCTS_STATUSES: readonly AdminProductsStatusFilter[] = [
     "pending",
     "approved",
     "rejected",
+];
+
+export const ADMIN_PRODUCTS_VISIBILITIES: readonly AdminProductsVisibilityFilter[] = [
+    "all",
+    "visible",
+    "hidden",
 ];
 
 export const ADMIN_PRODUCTS_CONDITIONS: readonly AdminProductsConditionFilter[] = [
@@ -69,6 +77,8 @@ export interface AdminProductGridItem {
     moderationReason: string | null;
     moderatedAt: string | null;
     moderatedByName: string | null;
+    isHidden: boolean;
+    hiddenAt: string | null;
     publishedAt: string | null;
     createdAt: string;
     seller: AdminProductSeller;
@@ -90,6 +100,12 @@ export function isAdminProductsStatusFilter(
     value: string,
 ): value is AdminProductsStatusFilter {
     return (ADMIN_PRODUCTS_STATUSES as readonly string[]).includes(value);
+}
+
+export function isAdminProductsVisibilityFilter(
+    value: string,
+): value is AdminProductsVisibilityFilter {
+    return (ADMIN_PRODUCTS_VISIBILITIES as readonly string[]).includes(value);
 }
 
 export function isAdminProductsConditionFilter(

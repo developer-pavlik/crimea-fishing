@@ -11,6 +11,7 @@ export default function AdminProductsPage({
     searchParams: Promise<{
         seller?: string | string[];
         status?: string | string[];
+        visibility?: string | string[];
     }>;
 }) {
     return <AdminProducts searchParams={searchParams} />;

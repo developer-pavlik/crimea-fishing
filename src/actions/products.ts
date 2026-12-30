@@ -358,3 +358,68 @@ export async function updateProduct(
     return { success: false, error: "server_error" };
   }
 }
+
+export async function setProductHidden(
+  productId: unknown,
+  isHidden: unknown,
+): Promise<
+  | { success: true; id: string; isHidden: boolean }
+  | { success: false; error: "unauthorized" | "invalid_input" | "not_found" | "server_error" }
+> {
+  if (
+    typeof productId !== "string" ||
+    !UUID_PATTERN.test(productId) ||
+    typeof isHidden !== "boolean"
+  ) {
+    return { success: false, error: "invalid_input" };
+  }
+
+  const session = await getAuthorizedSession();
+  if (!session) return { success: false, error: "unauthorized" };
+
+  try {
+    const [viewer] = await db
+      .select({ role: users.role })
+      .from(users)
+      .where(eq(users.id, session.userId))
+      .limit(1);
+
+    const where = canManageAnyProduct(viewer?.role)
+      ? eq(products.id, productId)
+      : and(eq(products.id, productId), eq(products.seller, session.userId));
+
+    const now = new Date();
+    const [product] = await db
+      .update(products)
+      .set({
+        isHidden,
+        hiddenAt: isHidden ? now : null,
+        updatedAt: now,
+      })
+      .where(where)
+      .returning({
+        id: products.id,
+        seller: products.seller,
+        categoryId: products.categoryId,
+        isHidden: products.isHidden,
+      });
+
+    if (!product) return { success: false, error: "not_found" };
+
+    revalidatePath("/");
+    revalidatePath("/profile");
+    revalidatePath("/profile/favorites");
+    revalidatePath("/products/new");
+    revalidatePath("/products/used");
+    revalidatePath("/products/free");
+    revalidatePath(`/user/${product.seller}`);
+    await revalidateCategoryCatalogPath(product.categoryId);
+    revalidatePath(`/product/${product.id}`);
+    revalidatePath("/adminka/products");
+
+    return { success: true, id: product.id, isHidden: product.isHidden };
+  } catch (error) {
+    console.error("Failed to toggle product visibility", error);
+    return { success: false, error: "server_error" };
+  }
+}
