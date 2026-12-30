@@ -9,6 +9,16 @@
     top: 16px;
     right: 16px;
     z-index: 1;
+
+    @media (max-width: $breakpoint-mobile) {
+        top: 12px;
+        right: 12px;
+    }
+
+    @media (max-width: 480px) {
+        top: 10px;
+        right: 10px;
+    }
 }
 
 .productTile {
@@ -211,20 +221,36 @@
     top: 16px;
     z-index: 1;
     display: flex;
-    align-items: center;
-    justify-content: space-between;
+    align-items: flex-start;
+    justify-content: flex-start;
     flex-wrap: wrap;
     gap: 6px;
     pointer-events: none;
-}
 
-.statusBadges {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 6px;
+    @media (max-width: $breakpoint-mobile) {
+        left: 12px;
+        right: 12px;
+        top: 12px;
+        gap: 4px;
+    }
+
+    @media (max-width: 480px) {
+        left: 10px;
+        right: 10px;
+        top: 10px;
+    }
+
+    .conditionBadge,
+    .moderationBadge,
+    .hiddenBadge {
+        white-space: nowrap;
+
+        @media (max-width: $breakpoint-mobile) {
+            padding: 3px 6px;
+            font-size: 11px;
+            border-radius: 5px;
+        }
+    }
 }
 
 .moderationBadge,

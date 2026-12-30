@@ -213,29 +213,28 @@ const ProductTile = ({
                 </div>
             </Link>
             <div className={styles.topBadges}>
-                <ProductConditionLabel condition={condition} />
-                {(isHidden || (moderationStatus && (moderationStatus !== "approved" || showApprovedBadge))) && (
-                    <div className={styles.statusBadges}>
-                        {isHidden && (
-                            <span className={styles.hiddenBadge}>
-                                Скрыто
-                            </span>
+                <ProductConditionLabel
+                    condition={condition}
+                    className={styles.conditionBadge}
+                />
+                {isHidden && (
+                    <span className={styles.hiddenBadge}>
+                        Скрыто
+                    </span>
+                )}
+                {moderationStatus && (moderationStatus !== "approved" || showApprovedBadge) && (
+                    <span
+                        className={cn(
+                            styles.moderationBadge,
+                            moderationStatus === "pending"
+                                ? styles.moderationBadgePending
+                                : moderationStatus === "approved"
+                                  ? styles.moderationBadgeApproved
+                                  : styles.moderationBadgeRejected,
                         )}
-                        {moderationStatus && (moderationStatus !== "approved" || showApprovedBadge) && (
-                            <span
-                                className={cn(
-                                    styles.moderationBadge,
-                                    moderationStatus === "pending"
-                                        ? styles.moderationBadgePending
-                                        : moderationStatus === "approved"
-                                          ? styles.moderationBadgeApproved
-                                          : styles.moderationBadgeRejected,
-                                )}
-                            >
-                                {MODERATION_BADGE_LABELS[moderationStatus]}
-                            </span>
-                        )}
-                    </div>
+                    >
+                        {MODERATION_BADGE_LABELS[moderationStatus]}
+                    </span>
                 )}
             </div>
             <ProductTileMenu items={menuItems} />
