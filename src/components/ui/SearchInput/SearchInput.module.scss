@@ -22,7 +22,57 @@ button.searchButton {
     }
 }
 
-.searchInput input{
+.searchInput input {
     background: #F4F7FA;
     border: 1px solid #E2E8F0;
+    padding-right: 76px;
+
+    @media (max-width: $breakpoint-mobile) {
+        padding-right: 60px;
+    }
+}
+
+.searchInput_withClear input {
+    padding-right: 108px;
+
+    @media (max-width: $breakpoint-mobile) {
+        padding-right: 92px;
+    }
+}
+
+.clearButton {
+    position: absolute;
+    right: 68px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 44px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: rgba(35, 38, 43, 0.45);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: color 0.15s ease;
+
+    &:hover {
+        color: #23262B;
+    }
+
+    &:focus-visible {
+        outline: 2px solid #0073FF;
+        outline-offset: -4px;
+        border-radius: 6px;
+    }
+
+    @media (max-width: $breakpoint-mobile) {
+        right: 52px;
+    }
+}
+
+.clearIcon {
+    width: 22px;
+    height: 22px;
 }

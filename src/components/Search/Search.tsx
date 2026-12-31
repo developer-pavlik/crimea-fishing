@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ChangeEvent, SubmitEvent, KeyboardEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import styles from './Search.module.scss'
@@ -16,6 +16,7 @@ const DEBOUNCE_MS = 250;
 const Search = () => {
     const router = useRouter();
     const listId = useId();
+    const inputRef = useRef<HTMLInputElement>(null);
     const urlQuery = useSearchParams().get('q') ?? '';
     const [value, setValue] = useState(urlQuery);
     const [lastUrlQuery, setLastUrlQuery] = useState(urlQuery);
@@ -91,6 +92,14 @@ const Search = () => {
         setOpen(true);
     };
 
+    const handleClear = () => {
+        setValue('');
+        setSuggestions([]);
+        setActiveIndex(-1);
+        setOpen(true);
+        inputRef.current?.focus();
+    };
+
     const onKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
         if (e.key === 'Escape') {
             close();
@@ -109,8 +118,10 @@ const Search = () => {
     return (
         <form className={styles.search} action="/search" method="get" role="search" onSubmit={onSubmit}>
             <SearchInput
+                ref={inputRef}
                 value={value}
                 onChange={onChange}
+                onClear={handleClear}
                 onFocus={() => setOpen(true)}
                 onKeyDown={onKeyDown}
                 role="combobox"

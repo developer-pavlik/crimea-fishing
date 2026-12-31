@@ -1,9 +1,10 @@
 import React from 'react'
-import type { InputHTMLAttributes } from 'react'
+import type { InputHTMLAttributes, Ref } from 'react'
 import styles from './BaseInput.module.scss'
 import cn from "clsx";
 
 export interface BaseInputType extends InputHTMLAttributes<HTMLInputElement> {
+    ref?: Ref<HTMLInputElement>;
     inputSize?: 's' | 'm' | 'l';
     view?: 'primary' | 'secondary';
     isError?: boolean;
