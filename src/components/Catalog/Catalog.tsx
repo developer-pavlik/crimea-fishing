@@ -2,27 +2,28 @@
 
 import { useRouter } from 'next/navigation';
 import { useTransition } from 'react';
-import InfiniteProductGrid from '@/components/InfiniteProductGrid/InfiniteProductGrid';
-import SearchFilters from '@/components/SearchFilters/SearchFilters';
-import Select from '@/components/ui/Select/Select';
+import ProductListing, {
+    type ProductListingEmptyState,
+    type ProductListingSortOption,
+} from '@/components/ProductListing/ProductListing';
 import { setSearchFilterParams, type SearchFilters as SearchFiltersValue } from '@/lib/search-filters';
 import type { ProductPage } from '@/types/product-catalog';
-import styles from './Catalog.module.scss';
-import Backlink from '@/components/Backlink/Backlink';
 
 type SortValue = 'date' | 'price_asc' | 'price_desc';
 
 const DEFAULT_SORT: SortValue = 'date';
 
-const SORT_OPTIONS: { value: SortValue; label: string }[] = [
+const SORT_OPTIONS: ProductListingSortOption<SortValue>[] = [
     { value: 'date', label: 'Сначала новые' },
     { value: 'price_asc', label: 'Сначала недорогие' },
     { value: 'price_desc', label: 'Сначала дорогие' },
 ];
 
-const sortSelectClassNames = {
-    field: styles.sortSelectField,
-    select: styles.sortSelect,
+const EMPTY_STATE: ProductListingEmptyState = {
+    titleWithFilters: 'В этой категории ничего не нашлось',
+    titleWithoutFilters: 'В этой категории пока нет товаров',
+    descriptionWithFilters:
+        'Попробуйте ослабить или сбросить часть фильтров — возможно, нужные товары скрыты ими.',
 };
 
 interface CatalogProps {
@@ -68,33 +69,20 @@ const Catalog = ({
     setSearchFilterParams(productsParams, filters);
 
     return (
-        <div className={styles.catalog}>    
-            <div className={styles.titleWrapper}>
-                <Backlink />
-                <h1 className={styles.title}>{category.name}</h1>
-            </div>
-
-            <div className={styles.box}>
-                <div className={styles.sidebar}>
-                    <SearchFilters filters={filters} onChange={handleFiltersChange} />
-                </div>
-                <div className={styles.content} aria-busy={isPending}>
-                    <Select
-                        label="Сортировка"
-                        options={SORT_OPTIONS}
-                        classNames={sortSelectClassNames}
-                        value={sort}
-                        onChange={handleSortChange}
-                    />
-                    <InfiniteProductGrid
-                        key={productsParams.toString()}
-                        initialPage={initialPage}
-                        isAuthenticated={isAuthenticated}
-                        productsUrl={`/api/catalog/${slug}/products?${productsParams.toString()}`}
-                    />
-                </div>
-            </div>
-        </div>
+        <ProductListing
+            title={category.name}
+            initialPage={initialPage}
+            sort={sort}
+            sortOptions={SORT_OPTIONS}
+            filters={filters}
+            isAuthenticated={isAuthenticated}
+            isPending={isPending}
+            productsUrl={`/api/catalog/${slug}/products?${productsParams.toString()}`}
+            emptyState={EMPTY_STATE}
+            filterBarAriaLabel="Фильтры каталога"
+            onSortChange={handleSortChange}
+            onFiltersChange={handleFiltersChange}
+        />
     );
 };
 

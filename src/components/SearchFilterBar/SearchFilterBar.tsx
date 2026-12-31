@@ -116,6 +116,7 @@ interface SearchFilterBarProps {
     filters: SearchFiltersValue;
     onChange: (filters: SearchFiltersValue) => void;
     mobileSort?: ReactNode;
+    ariaLabel?: string;
 }
 
 const ChevronDownIcon = () => (
@@ -139,6 +140,7 @@ const SearchFilterBar = ({
     filters,
     onChange,
     mobileSort,
+    ariaLabel = 'Фильтры',
 }: SearchFilterBarProps) => {
     const {
         register,
@@ -624,7 +626,7 @@ const SearchFilterBar = ({
         <>
             {/* Desktop Sticky Horizontal Filter Bar */}
             <div className={styles.desktopBarWrapper}>
-                <div className={styles.desktopBar} role="region" aria-label="Фильтры поиска">
+                <div className={styles.desktopBar} role="region" aria-label={ariaLabel}>
                 {/* Price Popover */}
                 <PopoverProvider open={priceOpen} setOpen={setPriceOpen} placement="bottom-start">
                     <PopoverDisclosure
