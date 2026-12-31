@@ -293,9 +293,14 @@
     }
 
     &:disabled {
-        background-color: #f8fafc;
-        color: #94a3b8;
+        border-color: var(--input-disabled-border);
+        background-color: var(--input-disabled-bg);
+        color: var(--input-disabled-color);
         cursor: not-allowed;
+
+        &::placeholder {
+            color: var(--input-disabled-placeholder);
+        }
     }
 }
 
@@ -337,6 +342,11 @@
     &:focus-within {
         border-color: var(--primary-btn-color);
         box-shadow: 0 0 0 3px rgba(49, 165, 217, 0.14);
+    }
+
+    &:has(.slugInput:disabled) {
+        border-color: var(--input-disabled-border);
+        background-color: var(--input-disabled-bg);
     }
 
     &_error {
@@ -382,8 +392,12 @@
     }
 
     &:disabled {
-        color: #94a3b8;
+        color: var(--input-disabled-color);
         cursor: not-allowed;
+
+        &::placeholder {
+            color: var(--input-disabled-placeholder);
+        }
     }
 }
 

@@ -841,9 +841,14 @@
     }
 
     &:disabled {
-        background: #f8fafc;
-        color: #94a3b8;
+        border-color: var(--input-disabled-border);
+        background: var(--input-disabled-bg);
+        color: var(--input-disabled-color);
         cursor: not-allowed;
+
+        &::placeholder {
+            color: var(--input-disabled-placeholder);
+        }
     }
 
     &_error {
@@ -867,6 +872,11 @@
         box-shadow: 0 0 0 3px rgba(49, 165, 217, 0.12);
     }
 
+    &:has(.linkInput:disabled) {
+        border-color: var(--input-disabled-border);
+        background: var(--input-disabled-bg);
+    }
+
     &_error {
         border-color: #ef4444;
     }
@@ -888,6 +898,15 @@
     color: #0f172a;
     font-family: inherit;
     font-size: 14px;
+
+    &:disabled {
+        color: var(--input-disabled-color);
+        cursor: not-allowed;
+
+        &::placeholder {
+            color: var(--input-disabled-placeholder);
+        }
+    }
 }
 
 .checkboxRow {

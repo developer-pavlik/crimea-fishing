@@ -5,6 +5,7 @@
     &_primary {
         border: 1px solid rgba(35, 38, 43, 0.2);
         color: #23262B;
+        transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
 
         &:focus-visible {
             outline: 1px solid #0073FF;
@@ -12,12 +13,13 @@
         }
 
         &:disabled {
-            border: 1px solid rgba(35, 38, 43, 0.2);
-            background: rgba(35, 38, 43, 0.08);
-            color: rgba(35, 38, 43, 0.2);
+            border-color: var(--input-disabled-border);
+            background: var(--input-disabled-bg);
+            color: var(--input-disabled-color);
+            cursor: not-allowed;
 
             &::placeholder {
-                color: rgba(35, 38, 43, 0.2);
+                color: var(--input-disabled-placeholder);
             }
         }
 
