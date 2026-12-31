@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import AdminPageHeader from '@/components/AdminPageHeader/AdminPageHeader';
 import AdminDashboardMetrics from './AdminDashboardMetrics';
 import AdminDashboardDynamics, {
     AdminDashboardDynamicsSkeleton,
@@ -11,12 +12,10 @@ import styles from './AdminDashboard.module.scss';
 export default function AdminDashboard() {
     return (
         <div className={styles.dashboard}>
-            <div>
-                <h1 className="adminPanel__title">Обзор системы</h1>
-                <p className="adminPanel__description">
-                    Сводка по пользователям, объявлениям и состоянию платформы
-                </p>
-            </div>
+            <AdminPageHeader
+                title="Обзор системы"
+                description="Сводка по пользователям, объявлениям и состоянию платформы"
+            />
             <AdminDashboardMetrics />
             <section
                 className={styles.analyticsGrid}

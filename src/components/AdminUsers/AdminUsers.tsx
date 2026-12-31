@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import AdminPageHeader from '@/components/AdminPageHeader/AdminPageHeader';
 import AdminUserMetrics from '@/components/AdminUserMetrics/AdminUserMetrics';
 import AdminUsersTable from '@/components/AdminUsersTable/AdminUsersTable';
 import { getInitialAdminUsersPage } from '@/lib/admin-users';
@@ -38,10 +39,10 @@ async function AdminUsersTableLoader({ searchParams }: AdminUsersProps) {
 export default function AdminUsers({ searchParams }: AdminUsersProps) {
     return (
         <div className={styles.users}>
-            <div>
-                <h1 className="adminPanel__title">Пользователи</h1>
-                <p className="adminPanel__description"> Управление учетными записями, ролями доступа</p>
-            </div>
+            <AdminPageHeader
+                title="Пользователи"
+                description="Управление учетными записями, ролями доступа"
+            />
             <AdminUserMetrics />
             <Suspense
                 fallback={

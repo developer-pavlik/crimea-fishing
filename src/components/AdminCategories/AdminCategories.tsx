@@ -9,6 +9,7 @@ import {
 } from "react";
 import Link from "next/link";
 import cn from "clsx";
+import AdminPageHeader from "@/components/AdminPageHeader/AdminPageHeader";
 import CategorySvgIcon from "@/components/CategorySvgIcon/CategorySvgIcon";
 import { Button } from "@/components/ui/Button/Button";
 import FieldError from "@/components/ui/FieldError/FieldError";
@@ -511,26 +512,24 @@ export default function AdminCategories({
 
     return (
         <div className={styles.page}>
-            <header className={styles.header}>
-                <div>
-                    <h1 className="adminPanel__title">Категории</h1>
-                    <p className="adminPanel__description">
-                        Управление структурой каталога
-                    </p>
-                </div>
-                <Button
-                    className={styles.createButton}
-                    type="button"
-                    view="positive"
-                    onClick={() => requestNavigation({ type: "create" })}
-                    isDisabled={mode === "create" || isSaving || isDeleting}
-                >
-                    <span className={styles.buttonInner}>
-                        <PlusIcon className={styles.buttonIcon} />
-                        <span>Новая категория</span>
-                    </span>
-                </Button>
-            </header>
+            <AdminPageHeader
+                title="Категории"
+                description="Управление структурой каталога"
+                actions={
+                    <Button
+                        className={styles.createButton}
+                        type="button"
+                        view="positive"
+                        onClick={() => requestNavigation({ type: "create" })}
+                        isDisabled={mode === "create" || isSaving || isDeleting}
+                    >
+                        <span className={styles.buttonInner}>
+                            <PlusIcon className={styles.buttonIcon} />
+                            <span>Новая категория</span>
+                        </span>
+                    </Button>
+                }
+            />
 
             <div className={styles.workspace}>
                 <section

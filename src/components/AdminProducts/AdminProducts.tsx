@@ -1,4 +1,5 @@
 import { Suspense } from 'react';
+import AdminPageHeader from '@/components/AdminPageHeader/AdminPageHeader';
 import AdminProductMetrics from '@/components/AdminProductMetrics/AdminProductMetrics';
 import AdminModerationSettings from '@/components/AdminModerationSettings/AdminModerationSettings';
 import AdminProductsTable from '@/components/AdminProductsTable/AdminProductsTable';
@@ -84,17 +85,15 @@ async function AdminProductsTableLoader({
 export default function AdminProducts({ searchParams }: AdminProductsProps) {
     return (
         <div className={styles.products}>
-            <div className={styles.header}>
-                <div>
-                    <h1 className="adminPanel__title">Продукты</h1>
-                    <p className="adminPanel__description">
-                        Управление объявлениями, каталогом и модерацией
-                    </p>
-                </div>
-                <Suspense fallback={null}>
-                    <AdminModerationSettingsLoader />
-                </Suspense>
-            </div>
+            <AdminPageHeader
+                title="Продукты"
+                description="Управление объявлениями, каталогом и модерацией"
+                actions={
+                    <Suspense fallback={null}>
+                        <AdminModerationSettingsLoader />
+                    </Suspense>
+                }
+            />
             <AdminProductMetrics />
             <Suspense
                 fallback={

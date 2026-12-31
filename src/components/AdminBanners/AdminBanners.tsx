@@ -24,6 +24,7 @@ import { EffectFade, Pagination } from "swiper/modules";
 import "swiper/css";
 import "swiper/css/pagination";
 import "swiper/css/effect-fade";
+import AdminPageHeader from "@/components/AdminPageHeader/AdminPageHeader";
 import { Button } from "@/components/ui/Button/Button";
 import Popup from "@/components/ui/Popup/Popup";
 import Switch from "@/components/ui/Switch/Switch";
@@ -612,20 +613,18 @@ export default function AdminBanners({
 
     return (
         <div className={styles.page}>
-            <div className={styles.header}>
-                <div>
-                    <h1 className="adminPanel__title">Баннеры</h1>
-                    <p className="adminPanel__description">
-                        Управление рекламными слайдерами на главной странице
-                    </p>
-                </div>
-                <Button className={styles.createButton} view="positive" size="s" onClick={handleOpenCreate}>
-                    <span className={styles.buttonInner}>
-                        <PlusIcon className={styles.buttonIcon} aria-hidden="true" />
-                        <span>Добавить баннер</span>
-                    </span>
-                </Button>
-            </div>
+            <AdminPageHeader
+                title="Баннеры"
+                description="Управление рекламными слайдерами на главной странице"
+                actions={
+                    <Button className={styles.createButton} view="positive" size="s" onClick={handleOpenCreate}>
+                        <span className={styles.buttonInner}>
+                            <PlusIcon className={styles.buttonIcon} aria-hidden="true" />
+                            <span>Добавить баннер</span>
+                        </span>
+                    </Button>
+                }
+            />
 
             {errorMessage && (
                 <div className={styles.alertError} role="alert">
