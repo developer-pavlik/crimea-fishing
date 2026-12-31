@@ -7,7 +7,7 @@
         gap: 20px;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         gap: 16px;
     }
 }
@@ -26,7 +26,7 @@
         gap: 14px;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         gap: 10px;
     }
 }
@@ -81,7 +81,7 @@
         }
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         padding: 14px;
         border-radius: 14px;
         min-height: 120px;
@@ -102,7 +102,7 @@
     line-height: 1.35;
     margin: 0;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         font-size: 12px;
     }
 }
@@ -123,7 +123,7 @@
         height: 22px;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         width: 32px;
         height: 32px;
         border-radius: 9px;
@@ -142,7 +142,7 @@
     gap: 10px;
     margin: 16px 0 10px;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         gap: 6px;
         margin: 10px 0 6px;
     }
@@ -156,7 +156,7 @@
     letter-spacing: -0.02em;
     margin: 0;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         font-size: 24px;
     }
 }
@@ -171,7 +171,7 @@
     line-height: 1.25;
     white-space: nowrap;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         padding: 3px 7px;
         font-size: 10.5px;
     }
@@ -204,7 +204,7 @@
     margin: 0;
     line-height: 1.4;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         font-size: 11.5px;
         display: -webkit-box;
         -webkit-line-clamp: 2;
@@ -283,7 +283,7 @@
         padding: 20px;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         padding: 16px;
         border-radius: 14px;
     }
@@ -296,7 +296,7 @@
     line-height: 1.3;
     margin: 0;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         font-size: 16px;
     }
 }
@@ -402,7 +402,7 @@
     margin-top: 24px;
     min-width: 0;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         height: 200px;
         margin-top: 16px;
     }
@@ -450,7 +450,7 @@
     flex: 1;
     justify-content: space-between;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         gap: 18px;
         margin-top: 18px;
     }
@@ -648,7 +648,7 @@
     margin-top: 24px;
     border-radius: 12px;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         height: 200px;
         margin-top: 16px;
     }

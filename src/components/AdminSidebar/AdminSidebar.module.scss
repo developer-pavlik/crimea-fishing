@@ -20,7 +20,7 @@
         gap: 14px;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         display: none;
     }
 }
@@ -329,7 +329,7 @@
 .mobileTopbar {
     display: none;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -410,7 +410,7 @@
 .drawerBackdrop {
     display: none;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         display: block;
         position: fixed;
         inset: 0;
@@ -423,7 +423,7 @@
 }
 
 .drawerBackdropOpen {
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         opacity: 1;
         pointer-events: auto;
     }
@@ -432,7 +432,7 @@
 .drawerPanel {
     display: none;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         display: flex;
         flex-direction: column;
         position: fixed;
@@ -457,7 +457,7 @@
 }
 
 .drawerPanelOpen {
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         transform: translateX(0);
         visibility: visible;
         pointer-events: auto;

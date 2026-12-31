@@ -9,7 +9,7 @@
 .title {
     color: var(--main-text-color);
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         font-size: 22px;
         line-height: 1.2;
     }
@@ -19,7 +19,7 @@
     color: #6c6c6c;
     margin: 4px 0 0;
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         font-size: 13px;
         line-height: 1.4;
     }

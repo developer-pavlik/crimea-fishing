@@ -9,7 +9,7 @@
         grid-template-columns: auto minmax(0, 1fr);
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         display: flex;
         flex-direction: column;
     }
@@ -23,7 +23,7 @@
         padding: 24px;
     }
 
-    @media (max-width: 767px) {
+    @media (max-width: $breakpoint-mobile) {
         padding: 16px 14px 28px;
     }
 }
