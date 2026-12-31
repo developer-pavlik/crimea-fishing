@@ -196,7 +196,7 @@ export default function AdminDashboardDynamicsChart({
             </div>
 
             <div className={styles.chartContainer}>
-                <ResponsiveContainer width="100%" height={240}>
+                <ResponsiveContainer width="100%" height="100%">
                     <AreaChart
                         data={chartData}
                         margin={{ top: 12, right: 12, left: -12, bottom: 0 }}

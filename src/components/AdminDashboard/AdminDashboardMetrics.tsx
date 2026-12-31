@@ -54,7 +54,12 @@ export default function AdminDashboardMetrics() {
             aria-label="Ключевые показатели системы"
         >
             {DASHBOARD_METRIC_CARDS.map((card) => (
-                <Link key={card.id} href={card.href} className={styles.card}>
+                <Link
+                    key={card.id}
+                    href={card.href}
+                    className={styles.card}
+                    data-card-id={card.id}
+                >
                     <div className={styles.top}>
                         <h2 className={styles.title}>{card.title}</h2>
                         <div className={styles.iconWrapper} aria-hidden="true">

@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { db } from '@/db';
-import { users } from '@/db/schema';
+import { products, users } from '@/db/schema';
 import { getAccessSession } from '@/lib/auth';
 import AdminSidebar from '@/components/AdminSidebar/AdminSidebar';
 import styles from './layout.module.scss';
@@ -34,9 +34,23 @@ export default async function AdminLayout({
         redirect('/');
     }
 
+    let pendingModerationCount = 0;
+    try {
+        const [pendingRow] = await db
+            .select({ count: sql<string>`count(*)` })
+            .from(products)
+            .where(eq(products.moderationStatus, 'pending'));
+        pendingModerationCount = Number(pendingRow?.count ?? 0);
+    } catch {
+        pendingModerationCount = 0;
+    }
+
     return (
         <div className={styles.adminLayout}>
-            <AdminSidebar userRole={user.role} />
+            <AdminSidebar
+                userRole={user.role}
+                pendingModerationCount={pendingModerationCount}
+            />
             <main className={styles.content}>
                 {children}
             </main>

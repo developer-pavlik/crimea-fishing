@@ -6,10 +6,11 @@ import styles from './Logo.module.scss';
 
 type LogoProps = {
     isAdmin?: boolean;
+    compact?: boolean;
     className?: string;
 };
 
-const Logo = ({ isAdmin = false, className }: LogoProps) => (
+const Logo = ({ isAdmin = false, compact = false, className }: LogoProps) => (
     <Link
         className={cn(styles.logo, className)}
         href={isAdmin ? '/adminka' : '/'}
@@ -23,12 +24,14 @@ const Logo = ({ isAdmin = false, className }: LogoProps) => (
             className={styles.logoImg}
             priority
         />
-        <span className={styles.text}>
-            <span className={styles.title}>Fishing Market</span>
-            <span className={styles.subtitle}>
-                {isAdmin ? 'Админ панель' : 'Все для рыбалки'}
+        {!compact && (
+            <span className={styles.text}>
+                <span className={styles.title}>Fishing Market</span>
+                <span className={styles.subtitle}>
+                    {isAdmin ? 'Админ панель' : 'Все для рыбалки'}
+                </span>
             </span>
-        </span>
+        )}
     </Link>
 );
 

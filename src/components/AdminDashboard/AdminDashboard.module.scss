@@ -2,13 +2,33 @@
     display: flex;
     flex-direction: column;
     gap: 24px;
+
+    @media (max-width: $breakpoint-tablet) {
+        gap: 20px;
+    }
+
+    @media (max-width: 767px) {
+        gap: 16px;
+    }
 }
 
 .metricsGrid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 16px;
     width: 100%;
+
+    @media (max-width: 1431px) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    @media (max-width: $breakpoint-tablet) {
+        gap: 14px;
+    }
+
+    @media (max-width: 767px) {
+        gap: 10px;
+    }
 }
 
 .card {
@@ -21,6 +41,7 @@
     box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.03);
     border: 1px solid #f1f5f9;
     min-height: 140px;
+    min-width: 0;
     text-decoration: none;
     color: inherit;
     transition:
@@ -47,6 +68,24 @@
             transform: none;
         }
     }
+
+    @media (max-width: $breakpoint-tablet) {
+        padding: 18px 20px;
+
+        &[data-card-id='moderation'] {
+            order: -2;
+        }
+
+        &[data-card-id='restrictions'] {
+            order: -1;
+        }
+    }
+
+    @media (max-width: 767px) {
+        padding: 14px;
+        border-radius: 14px;
+        min-height: 120px;
+    }
 }
 
 .top {
@@ -62,6 +101,10 @@
     color: #475569;
     line-height: 1.35;
     margin: 0;
+
+    @media (max-width: 767px) {
+        font-size: 12px;
+    }
 }
 
 .iconWrapper {
@@ -79,6 +122,17 @@
         width: 22px;
         height: 22px;
     }
+
+    @media (max-width: 767px) {
+        width: 32px;
+        height: 32px;
+        border-radius: 9px;
+
+        svg {
+            width: 17px;
+            height: 17px;
+        }
+    }
 }
 
 .statRow {
@@ -87,6 +141,11 @@
     flex-wrap: wrap;
     gap: 10px;
     margin: 16px 0 10px;
+
+    @media (max-width: 767px) {
+        gap: 6px;
+        margin: 10px 0 6px;
+    }
 }
 
 .value {
@@ -96,6 +155,10 @@
     line-height: 1;
     letter-spacing: -0.02em;
     margin: 0;
+
+    @media (max-width: 767px) {
+        font-size: 24px;
+    }
 }
 
 .badge {
@@ -107,6 +170,11 @@
     font-weight: 600;
     line-height: 1.25;
     white-space: nowrap;
+
+    @media (max-width: 767px) {
+        padding: 3px 7px;
+        font-size: 10.5px;
+    }
 }
 
 .badgePositive {
@@ -135,6 +203,14 @@
     color: #64748b;
     margin: 0;
     line-height: 1.4;
+
+    @media (max-width: 767px) {
+        font-size: 11.5px;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
 }
 
 .valueSkeleton,
@@ -183,7 +259,13 @@
     align-items: stretch;
 
     @media (max-width: 1180px) {
+        grid-template-columns: minmax(0, 1.65fr) minmax(260px, 1fr);
+        gap: 18px;
+    }
+
+    @media (max-width: 960px) {
         grid-template-columns: 1fr;
+        gap: 16px;
     }
 }
 
@@ -196,6 +278,15 @@
     display: flex;
     flex-direction: column;
     min-width: 0;
+
+    @media (max-width: $breakpoint-tablet) {
+        padding: 20px;
+    }
+
+    @media (max-width: 767px) {
+        padding: 16px;
+        border-radius: 14px;
+    }
 }
 
 .panelTitle {
@@ -204,6 +295,10 @@
     color: #0f172a;
     line-height: 1.3;
     margin: 0;
+
+    @media (max-width: 767px) {
+        font-size: 16px;
+    }
 }
 
 .panelEmpty {
@@ -306,6 +401,11 @@
     height: 240px;
     margin-top: 24px;
     min-width: 0;
+
+    @media (max-width: 767px) {
+        height: 200px;
+        margin-top: 16px;
+    }
 }
 
 .chartTooltip {
@@ -349,12 +449,19 @@
     margin-top: 28px;
     flex: 1;
     justify-content: space-between;
+
+    @media (max-width: 767px) {
+        gap: 18px;
+        margin-top: 18px;
+    }
 }
 
 .systemSection {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    width: 100%;
+    container-type: inline-size;
 }
 
 .sectionLabel {
@@ -472,9 +579,10 @@
 }
 
 .distributionStats {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 12px 16px;
     margin-top: 2px;
 }
 
@@ -500,6 +608,26 @@
     font-weight: 700;
     color: #0f172a;
     line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+@container (max-width: 279px) {
+    .distributionStats {
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .distributionStatItem {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .distributionStatValue {
+        font-size: 14px;
+    }
 }
 
 .legendSkeleton {
@@ -519,6 +647,11 @@
     height: 240px;
     margin-top: 24px;
     border-radius: 12px;
+
+    @media (max-width: 767px) {
+        height: 200px;
+        margin-top: 16px;
+    }
 }
 
 .sectionLabelSkeleton {
@@ -540,9 +673,15 @@
 }
 
 .distributionStatSkeleton {
-    width: 100%;
+    flex: 1 1 72px;
     height: 40px;
     border-radius: 6px;
+
+    @container (max-width: 279px) {
+        flex: none;
+        width: 100%;
+        height: 22px;
+    }
 }
 
 .srOnly {
