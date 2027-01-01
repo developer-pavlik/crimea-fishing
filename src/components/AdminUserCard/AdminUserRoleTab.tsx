@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ComponentType, type SVGProps } from "react";
+import { type ComponentType, type SVGProps } from "react";
 import cn from "clsx";
 import {
     canAssignUserRole,
@@ -52,27 +52,32 @@ const ROLE_OPTIONS: RoleOptionConfig[] = [
 ];
 
 export interface AdminUserRoleTabProps {
+    formId: string;
     currentRole: AdminUserRole;
+    draftRole: AdminUserRole | null;
     actorRole: AdminUserRole;
     canManage: boolean;
     isSaving: boolean;
     error: string | null;
     successMessage: string | null;
+    onDraftRoleChange: (nextRole: AdminUserRole | null) => void;
     onClearFeedback: () => void;
     onSave: (nextRole: AdminUserRole) => Promise<boolean>;
 }
 
 export default function AdminUserRoleTab({
+    formId,
     currentRole,
+    draftRole,
     actorRole,
     canManage,
     isSaving,
     error,
     successMessage,
+    onDraftRoleChange,
     onClearFeedback,
     onSave,
 }: AdminUserRoleTabProps) {
-    const [draftRole, setDraftRole] = useState<AdminUserRole | null>(null);
     const selectedRole = draftRole ?? currentRole;
     const hasChanges = canManage && selectedRole !== currentRole;
 
@@ -81,7 +86,7 @@ export default function AdminUserRoleTab({
             return;
         }
         onClearFeedback();
-        setDraftRole(nextRole === currentRole ? null : nextRole);
+        onDraftRoleChange(nextRole === currentRole ? null : nextRole);
     };
 
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -90,14 +95,15 @@ export default function AdminUserRoleTab({
             return;
         }
 
-        const ok = await onSave(selectedRole);
-        if (ok) {
-            setDraftRole(null);
-        }
+        await onSave(selectedRole);
     };
 
     return (
-        <form className={styles.roleSection} onSubmit={handleSubmit}>
+        <form
+            id={formId}
+            className={styles.roleSection}
+            onSubmit={handleSubmit}
+        >
             <h3 className={styles.sectionTitle}>Управление ролью</h3>
 
             {!canManage && (
@@ -196,18 +202,6 @@ export default function AdminUserRoleTab({
                     );
                 })}
             </div>
-
-            {canManage && (
-                <div className={styles.roleActions}>
-                    <button
-                        type="submit"
-                        className={styles.roleSaveButton}
-                        disabled={!hasChanges || isSaving}
-                    >
-                        {isSaving ? "Сохраняем…" : "Сохранить изменения"}
-                    </button>
-                </div>
-            )}
         </form>
     );
 }

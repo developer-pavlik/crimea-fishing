@@ -1,11 +1,11 @@
 'use client';
 
-import { useState } from 'react';
-import { Dialog, DialogDismiss, DialogHeading } from '@ariakit/react';
+import { useEffect, useState } from 'react';
 import cn from 'clsx';
 import TextInput from '@/components/ui/TextInput/TextInput';
 import Select, { type SelectClassNames, type SelectOption } from '@/components/ui/Select/Select';
 import { Button } from '@/components/ui/Button/Button';
+import Popup from '@/components/ui/Popup/Popup';
 import {
     DEFAULT_ADMIN_USERS_RESTRICTION,
     DEFAULT_ADMIN_USERS_ROLE,
@@ -49,6 +49,8 @@ export const SORT_OPTIONS: SelectOption[] = [
     { value: 'name_desc', label: 'По имени (Я-А)' },
 ];
 
+const MOBILE_BREAKPOINT_QUERY = '(max-width: 768px)';
+
 const selectClassNames: SelectClassNames = {
     field: styles.selectField,
     select: styles.select,
@@ -74,6 +76,26 @@ export default function AdminUsersFilters({
     const [internalRole, setInternalRole] = useState('all');
     const [internalSort, setInternalSort] = useState('newest');
     const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
+
+    useEffect(() => {
+        if (!isMobileSheetOpen || typeof window === 'undefined') {
+            return;
+        }
+
+        const mediaQuery = window.matchMedia(MOBILE_BREAKPOINT_QUERY);
+
+        const handleViewportChange = (event: MediaQueryListEvent) => {
+            if (!event.matches) {
+                setIsMobileSheetOpen(false);
+            }
+        };
+
+        mediaQuery.addEventListener('change', handleViewportChange);
+
+        return () => {
+            mediaQuery.removeEventListener('change', handleViewportChange);
+        };
+    }, [isMobileSheetOpen]);
 
     const search = controlledSearch !== undefined ? controlledSearch : internalSearch;
     const restriction =
@@ -216,26 +238,20 @@ export default function AdminUsersFilters({
                 </Button>
             </div>
 
-            <Dialog
+            <Popup
+                mobileBottomSheet
                 open={isMobileSheetOpen}
                 onClose={() => setIsMobileSheetOpen(false)}
-                modal
-                backdrop={<div className={styles.sheetBackdrop} />}
+                title="Фильтры и сортировка"
+                closeButtonLabel="Закрыть фильтры"
                 className={styles.filterSheet}
+                classNames={{
+                    header: styles.sheetHeader,
+                    title: styles.sheetTitle,
+                    closeButton: styles.sheetCloseButton,
+                    content: styles.sheetContent,
+                }}
             >
-                <div className={styles.sheetHandle} aria-hidden="true" />
-                <div className={styles.sheetHeader}>
-                    <DialogHeading className={styles.sheetTitle}>
-                        Фильтры и сортировка
-                    </DialogHeading>
-                    <DialogDismiss
-                        className={styles.sheetCloseButton}
-                        aria-label="Закрыть фильтры"
-                    >
-                        <span aria-hidden="true">×</span>
-                    </DialogDismiss>
-                </div>
-
                 <div className={styles.sheetBody}>
                     <div className={styles.sheetField}>
                         <span className={styles.sheetLabel}>Ограничения</span>
@@ -289,7 +305,7 @@ export default function AdminUsersFilters({
                         Готово
                     </Button>
                 </div>
-            </Dialog>
+            </Popup>
         </div>
     );
 }

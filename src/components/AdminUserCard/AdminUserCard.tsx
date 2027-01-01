@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import Image from "next/image";
 import { DialogDismiss, Tab, TabList, TabPanel, TabProvider } from "@ariakit/react";
 import cn from "clsx";
@@ -104,6 +104,11 @@ export default function AdminUserCard({
 }: AdminUserCardProps) {
     const [copiedState, setCopiedState] = useState<CopiedState | null>(null);
     const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const tabListRef = useRef<HTMLDivElement | null>(null);
+    const tabRefs = useRef<
+        Partial<Record<AdminUserCardTab, HTMLButtonElement | null>>
+    >({});
+    const prevScrollSessionRef = useRef<string>("");
     const [cachedUser, setCachedUser] = useState<AdminUserCardData | null>(
         user,
     );
@@ -131,6 +136,65 @@ export default function AdminUserCard({
         rawActiveTab === "role" && !canSeeRoleTab ? "general" : rawActiveTab;
 
     const userId = open && user ? user.id : null;
+    const isOpen = open && Boolean(user);
+
+    useEffect(() => {
+        if (!isOpen) {
+            prevScrollSessionRef.current = "";
+            return;
+        }
+
+        const isNewSession = prevScrollSessionRef.current !== sessionKey;
+        prevScrollSessionRef.current = sessionKey;
+
+        const frameId = window.requestAnimationFrame(() => {
+            const tabList = tabListRef.current;
+            const tabEl = tabRefs.current[activeTab];
+            if (!tabList || !tabEl) return;
+
+            const maxScrollLeft = tabList.scrollWidth - tabList.clientWidth;
+            if (maxScrollLeft <= 0) return;
+
+            const listRect = tabList.getBoundingClientRect();
+            const tabRect = tabEl.getBoundingClientRect();
+            const tabCenterInScroll =
+                tabList.scrollLeft +
+                (tabRect.left - listRect.left) +
+                tabRect.width / 2;
+            const targetScrollLeft = Math.max(
+                0,
+                Math.min(
+                    maxScrollLeft,
+                    tabCenterInScroll - tabList.clientWidth / 2,
+                ),
+            );
+
+            const prefersReducedMotion = window.matchMedia(
+                "(prefers-reduced-motion: reduce)",
+            ).matches;
+
+            tabList.scrollTo({
+                left: targetScrollLeft,
+                behavior:
+                    isNewSession || prefersReducedMotion ? "auto" : "smooth",
+            });
+        });
+
+        return () => {
+            window.cancelAnimationFrame(frameId);
+        };
+    }, [isOpen, activeTab, sessionKey]);
+
+    const roleFormId = useId();
+    const [roleDraft, setRoleDraft] = useState<{
+        userId: string;
+        role: AdminUserRole;
+    } | null>(null);
+    if (roleDraft && roleDraft.userId !== userId) {
+        setRoleDraft(null);
+    }
+    const draftRole =
+        userId && roleDraft?.userId === userId ? roleDraft.role : null;
 
     const restrictions = useAdminUserRestrictions({
         userId,
@@ -205,6 +269,13 @@ export default function AdminUserCard({
             displayUser.id,
             role,
         );
+    const showRoleSaveButton =
+        activeTab === "role" &&
+        canSeeRoleTab &&
+        currentActor !== null &&
+        canManageRole;
+    const hasRoleChanges =
+        showRoleSaveButton && draftRole !== null && draftRole !== role;
 
     const handleAutoFocusOnHide = useCallback((element: HTMLElement | null) => {
         element?.focus({ preventScroll: true });
@@ -323,13 +394,26 @@ export default function AdminUserCard({
                 }}
             >
                 <TabList
+                    ref={tabListRef}
                     className={styles.tabList}
                     aria-label="Разделы карточки пользователя"
                 >
-                    <Tab id="general" className={styles.tab}>
+                    <Tab
+                        id="general"
+                        ref={(node) => {
+                            tabRefs.current.general = node;
+                        }}
+                        className={styles.tab}
+                    >
                         Основные данные
                     </Tab>
-                    <Tab id="restrictions" className={styles.tab}>
+                    <Tab
+                        id="restrictions"
+                        ref={(node) => {
+                            tabRefs.current.restrictions = node;
+                        }}
+                        className={styles.tab}
+                    >
                         <span>Ограничения доступа</span>
                         {!restrictions.isLoading &&
                             !restrictions.loadError &&
@@ -340,13 +424,24 @@ export default function AdminUserCard({
                             )}
                     </Tab>
                     {canSeeRoleTab && (
-                        <Tab id="role" className={styles.tab}>
+                        <Tab
+                            id="role"
+                            ref={(node) => {
+                                tabRefs.current.role = node;
+                            }}
+                            className={styles.tab}
+                        >
                             Управление ролью
                         </Tab>
                     )}
                 </TabList>
 
-                <div className={styles.body}>
+                <div
+                    className={cn(
+                        styles.body,
+                        showRoleSaveButton && styles.body_withMobileFooter,
+                    )}
+                >
                     <TabPanel tabId="general" className={styles.tabPanel}>
                         <AdminUserGeneralTab
                             telegramId={telegramId}
@@ -381,24 +476,60 @@ export default function AdminUserCard({
                         <TabPanel tabId="role" className={styles.tabPanel}>
                             <AdminUserRoleTab
                                 key={userId ?? "none"}
+                                formId={roleFormId}
                                 currentRole={role}
+                                draftRole={draftRole}
                                 actorRole={currentActor.role}
                                 canManage={canManageRole}
                                 isSaving={roleState.isSaving}
                                 error={roleState.error}
                                 successMessage={roleState.successMessage}
+                                onDraftRoleChange={(nextRole) => {
+                                    if (!userId) return;
+                                    setRoleDraft(
+                                        nextRole
+                                            ? { userId, role: nextRole }
+                                            : null,
+                                    );
+                                }}
                                 onClearFeedback={roleState.clearFeedback}
-                                onSave={roleState.handleSaveRole}
+                                onSave={async (nextRole) => {
+                                    const ok =
+                                        await roleState.handleSaveRole(
+                                            nextRole,
+                                        );
+                                    if (ok) {
+                                        setRoleDraft(null);
+                                    }
+                                    return ok;
+                                }}
                             />
                         </TabPanel>
                     )}
                 </div>
             </TabProvider>
 
-            <div className={styles.footer}>
+            <div
+                className={cn(
+                    styles.footer,
+                    showRoleSaveButton && styles.footer_hasMobileAction,
+                )}
+            >
                 <DialogDismiss className={styles.footerCloseButton}>
                     Закрыть
                 </DialogDismiss>
+                {showRoleSaveButton && (
+                    <button
+                        type="submit"
+                        form={roleFormId}
+                        className={styles.roleSaveButton}
+                        disabled={!hasRoleChanges || roleState.isSaving}
+                    >
+                        {roleState.isSaving
+                            ? "Сохраняем…"
+                            : "Сохранить изменения"}
+                    </button>
+                )}
             </div>
         </Popup>
     );
