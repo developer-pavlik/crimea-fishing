@@ -13,6 +13,20 @@
     gap: 12px;
     width: 100%;
     box-sizing: border-box;
+
+    @media (max-width: $breakpoint-tablet) {
+        top: 12px;
+        padding: 14px 16px;
+    }
+
+    @media (max-width: $breakpoint-mobile) {
+        top: 66px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        flex-wrap: nowrap;
+        gap: 8px;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(0, 0, 0, 0.03), 0 -14px 0 0 #f9fafb;
+    }
 }
 
 .search {
@@ -22,6 +36,16 @@
     align-items: center;
     gap: 10px;
     position: relative;
+
+    @media (max-width: 1440px) {
+        flex: 1 1 100%;
+        min-width: 0;
+    }
+
+    @media (max-width: $breakpoint-mobile) {
+        flex: 1 1 auto;
+        min-width: 0;
+    }
 }
 
 .searchIcon {
@@ -33,6 +57,10 @@
     left: 16px;
     top: 50%;
     transform: translateY(-50%);
+
+    @media (max-width: $breakpoint-mobile) {
+        left: 12px;
+    }
 }
 
 .searchInput {
@@ -45,7 +73,92 @@
         border: 1px solid #f1f5f9;
         border-radius: 10px;
         font-size: 14px;
+
+        @media (max-width: $breakpoint-mobile) {
+            padding: 0 12px 0 36px;
+        }
     }
+}
+
+.mobileActions {
+    display: none;
+
+    @media (max-width: $breakpoint-mobile) {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        flex-shrink: 0;
+    }
+}
+
+.mobileIconButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-width: 40px;
+    height: 40px;
+    padding: 0 10px;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    background-color: #ffffff;
+    color: #1e293b;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+    &:hover {
+        background-color: #f8fafc;
+        border-color: #cbd5e1;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--primary-btn-color, #31a5d9);
+        outline-offset: 2px;
+    }
+
+    &_active {
+        border-color: var(--primary-btn-color, #31a5d9);
+        background-color: #f0f9ff;
+        color: #0369a1;
+    }
+}
+
+.mobileFilterIcon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.mobileFilterBadge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background-color: var(--primary-btn-color, #31a5d9);
+    color: #ffffff;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.mobileResetButton {
+    width: 40px;
+    padding: 0;
+
+    &_idle {
+        color: #94a3b8;
+        opacity: 0.7;
+    }
+}
+
+.mobileResetIcon {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
 }
 
 .controls {
@@ -54,8 +167,16 @@
     flex-wrap: wrap;
     gap: 12px;
 
-    @media (max-width: $breakpoint-mobile) {
+    @media (max-width: 1440px) {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+        align-items: center;
         width: 100%;
+        gap: 10px;
+    }
+
+    @media (max-width: $breakpoint-mobile) {
+        display: none;
     }
 }
 
@@ -63,17 +184,22 @@
     width: auto;
     min-width: 170px;
 
-    @media (max-width: $breakpoint-mobile) {
+    @media (max-width: 1440px) {
         width: 100%;
+        min-width: 0;
     }
 }
 
 .select {
     background-color: #f8fafc;
     border: 1px solid #f1f5f9;
-    color: #1e293b ;
+    color: #1e293b;
     white-space: nowrap;
     font-size: 14px;
+
+    @media (max-width: 1440px) {
+        padding: 0 12px;
+    }
 }
 
 .popover {
@@ -82,7 +208,7 @@
     border-radius: 10px;
     padding: 6px;
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
-    z-index: 1000;
+    z-index: 1100;
     min-width: max-content;
     outline: none;
     box-sizing: border-box;
@@ -114,11 +240,16 @@
     font-size: 14px;
     border-radius: 8px;
     padding: 0 16px;
-   
+    white-space: nowrap;
+
     > span {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
+    }
+
+    @media (max-width: 1440px) {
+        padding: 0 14px;
     }
 }
 
@@ -126,4 +257,111 @@
     width: 20px;
     height: auto;
     flex-shrink: 0;
+}
+
+/* Mobile Filter Bottom-Sheet */
+.sheetBackdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(15, 23, 42, 0.5);
+}
+
+.filterSheet {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 1001;
+    display: flex;
+    flex-direction: column;
+    max-height: 85dvh;
+    background: #ffffff;
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -12px 36px rgba(15, 23, 42, 0.2);
+    overflow: hidden;
+    outline: none;
+}
+
+.sheetHandle {
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background-color: #cbd5e1;
+    margin: 10px auto 2px;
+    flex-shrink: 0;
+}
+
+.sheetHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 18px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    flex-shrink: 0;
+}
+
+.sheetTitle {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: #0f172a;
+}
+
+.sheetCloseButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: #64748b;
+    font-size: 24px;
+    line-height: 1;
+    cursor: pointer;
+
+    &:hover {
+        background-color: #f1f5f9;
+        color: #0f172a;
+    }
+}
+
+.sheetBody {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 18px;
+    overflow-y: auto;
+}
+
+.sheetField {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.sheetLabel {
+    font-size: 13px;
+    font-weight: 600;
+    color: #475569;
+}
+
+.sheetFooter {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 14px 18px calc(14px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    flex-shrink: 0;
+}
+
+.sheetResetButton,
+.sheetDoneButton {
+    width: 100%;
+    justify-content: center;
 }

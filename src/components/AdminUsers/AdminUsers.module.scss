@@ -2,4 +2,12 @@
     display: flex;
     flex-direction: column;
     gap: 24px;
+
+    @media (max-width: $breakpoint-tablet) {
+        gap: 20px;
+    }
+
+    @media (max-width: $breakpoint-mobile) {
+        gap: 16px;
+    }
 }

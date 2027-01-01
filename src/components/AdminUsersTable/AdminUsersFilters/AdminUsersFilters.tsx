@@ -1,11 +1,15 @@
 'use client';
 
 import { useState } from 'react';
+import { Dialog, DialogDismiss, DialogHeading } from '@ariakit/react';
+import cn from 'clsx';
 import TextInput from '@/components/ui/TextInput/TextInput';
 import Select, { type SelectClassNames, type SelectOption } from '@/components/ui/Select/Select';
 import { Button } from '@/components/ui/Button/Button';
 import {
     DEFAULT_ADMIN_USERS_RESTRICTION,
+    DEFAULT_ADMIN_USERS_ROLE,
+    DEFAULT_ADMIN_USERS_SORT,
     type AdminUsersRestrictionFilter,
 } from '@/types/admin-users';
 import SearchIcon from '../../../../public/icons/search.svg';
@@ -69,6 +73,7 @@ export default function AdminUsersFilters({
     );
     const [internalRole, setInternalRole] = useState('all');
     const [internalSort, setInternalSort] = useState('newest');
+    const [isMobileSheetOpen, setIsMobileSheetOpen] = useState(false);
 
     const search = controlledSearch !== undefined ? controlledSearch : internalSearch;
     const restriction =
@@ -77,6 +82,13 @@ export default function AdminUsersFilters({
             : internalRestriction;
     const role = controlledRole !== undefined ? controlledRole : internalRole;
     const sort = controlledSort !== undefined ? controlledSort : internalSort;
+
+    const activeFiltersCount =
+        (restriction !== DEFAULT_ADMIN_USERS_RESTRICTION ? 1 : 0) +
+        (role !== DEFAULT_ADMIN_USERS_ROLE ? 1 : 0) +
+        (sort !== DEFAULT_ADMIN_USERS_SORT ? 1 : 0);
+    const hasAnythingToReset =
+        activeFiltersCount > 0 || search.trim().length > 0;
 
     const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
         const val = e.target.value;
@@ -122,6 +134,51 @@ export default function AdminUsersFilters({
                 />
             </div>
 
+            <div className={styles.mobileActions}>
+                <button
+                    type="button"
+                    className={cn(
+                        styles.mobileIconButton,
+                        activeFiltersCount > 0 && styles.mobileIconButton_active,
+                    )}
+                    onClick={() => setIsMobileSheetOpen(true)}
+                    aria-label="Открыть фильтры"
+                    aria-expanded={isMobileSheetOpen}
+                >
+                    <svg
+                        className={styles.mobileFilterIcon}
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        aria-hidden="true"
+                    >
+                        <line x1="4" y1="6" x2="20" y2="6" />
+                        <line x1="7" y1="12" x2="17" y2="12" />
+                        <line x1="10" y1="18" x2="14" y2="18" />
+                    </svg>
+                    {activeFiltersCount > 0 && (
+                        <span className={styles.mobileFilterBadge}>
+                            {activeFiltersCount}
+                        </span>
+                    )}
+                </button>
+
+                <button
+                    type="button"
+                    className={cn(
+                        styles.mobileIconButton,
+                        styles.mobileResetButton,
+                        !hasAnythingToReset && styles.mobileResetButton_idle,
+                    )}
+                    onClick={handleReset}
+                    aria-label="Сбросить фильтры"
+                >
+                    <ResetIcon className={styles.mobileResetIcon} />
+                </button>
+            </div>
+
             <div className={styles.controls}>
                 <Select
                     options={RESTRICTION_OPTIONS}
@@ -158,6 +215,81 @@ export default function AdminUsersFilters({
                     <span>Сбросить</span>
                 </Button>
             </div>
+
+            <Dialog
+                open={isMobileSheetOpen}
+                onClose={() => setIsMobileSheetOpen(false)}
+                modal
+                backdrop={<div className={styles.sheetBackdrop} />}
+                className={styles.filterSheet}
+            >
+                <div className={styles.sheetHandle} aria-hidden="true" />
+                <div className={styles.sheetHeader}>
+                    <DialogHeading className={styles.sheetTitle}>
+                        Фильтры и сортировка
+                    </DialogHeading>
+                    <DialogDismiss
+                        className={styles.sheetCloseButton}
+                        aria-label="Закрыть фильтры"
+                    >
+                        <span aria-hidden="true">×</span>
+                    </DialogDismiss>
+                </div>
+
+                <div className={styles.sheetBody}>
+                    <div className={styles.sheetField}>
+                        <span className={styles.sheetLabel}>Ограничения</span>
+                        <Select
+                            options={RESTRICTION_OPTIONS}
+                            value={restriction}
+                            onChange={handleRestrictionChange}
+                            classNames={selectClassNames}
+                            aria-label="Фильтр по ограничениям"
+                        />
+                    </div>
+
+                    <div className={styles.sheetField}>
+                        <span className={styles.sheetLabel}>Роль</span>
+                        <Select
+                            options={ROLE_OPTIONS}
+                            value={role}
+                            onChange={handleRoleChange}
+                            classNames={selectClassNames}
+                            aria-label="Фильтр по роли"
+                        />
+                    </div>
+
+                    <div className={styles.sheetField}>
+                        <span className={styles.sheetLabel}>Сортировка</span>
+                        <Select
+                            options={SORT_OPTIONS}
+                            value={sort}
+                            onChange={handleSortChange}
+                            classNames={selectClassNames}
+                            aria-label="Сортировка пользователей"
+                        />
+                    </div>
+                </div>
+
+                <div className={styles.sheetFooter}>
+                    <Button
+                        type="button"
+                        view="secondary"
+                        className={styles.sheetResetButton}
+                        onClick={handleReset}
+                    >
+                        Сбросить
+                    </Button>
+                    <Button
+                        type="button"
+                        view="primary"
+                        className={styles.sheetDoneButton}
+                        onClick={() => setIsMobileSheetOpen(false)}
+                    >
+                        Готово
+                    </Button>
+                </div>
+            </Dialog>
         </div>
     );
 }

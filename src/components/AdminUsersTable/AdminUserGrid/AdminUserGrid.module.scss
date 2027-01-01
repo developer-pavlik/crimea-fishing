@@ -1,4 +1,5 @@
 $grid-columns: minmax(250px, 2.2fr) minmax(140px, 1.1fr) minmax(150px, 1.2fr) minmax(110px, 0.9fr) minmax(160px, 1.2fr) 72px;
+$grid-columns-compact: minmax(200px, 2.2fr) minmax(118px, 1fr) minmax(115px, 1.1fr) minmax(90px, 0.85fr) minmax(135px, 1.15fr) 48px;
 
 .gridCard {
     background: #ffffff;
@@ -173,6 +174,12 @@ $grid-columns: minmax(250px, 2.2fr) minmax(140px, 1.1fr) minmax(150px, 1.2fr) mi
     width: 12px;
     height: 12px;
     flex-shrink: 0;
+}
+
+.roleCell {
+    display: flex;
+    align-items: center;
+    min-width: 0;
 }
 
 .roleBadge {
@@ -386,5 +393,190 @@ $grid-columns: minmax(250px, 2.2fr) minmax(140px, 1.1fr) minmax(150px, 1.2fr) mi
     &:hover {
         background-color: #f8fafc;
         border-color: #94a3b8;
+    }
+}
+
+@media (max-width: 1440px) {
+    .grid {
+        min-width: 0;
+    }
+
+    .gridHeader,
+    .gridRow {
+        grid-template-columns: $grid-columns-compact;
+        gap: 12px;
+        padding-left: 18px;
+        padding-right: 18px;
+    }
+
+    .roleBadge {
+        padding: 4px 10px;
+    }
+
+    .cityCell,
+    .productsCell,
+    .dateCell {
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 1280px) {
+    .gridCard {
+        background: transparent;
+        border: none;
+        border-radius: 0;
+        box-shadow: none;
+        overflow: visible;
+    }
+
+    .gridScroll {
+        overflow-x: visible;
+    }
+
+    .grid {
+        min-width: 0;
+    }
+
+    .gridHeader {
+        display: none;
+    }
+
+    .gridBody {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .gridRow {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-rows: auto auto 1fr auto;
+        grid-template-areas:
+            "user actions"
+            "role role"
+            "city products"
+            "date date";
+        align-items: start;
+        row-gap: 10px;
+        column-gap: 0;
+        padding: 16px;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02), 0 1px 2px rgba(0, 0, 0, 0.03);
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+
+        &:last-child {
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        &:hover {
+            background-color: #ffffff;
+            border-color: #cbd5e1;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.05);
+        }
+    }
+
+    .userCell {
+        grid-area: user;
+        padding-right: 10px;
+        align-items: flex-start;
+    }
+
+    .userInfo {
+        gap: 4px;
+    }
+
+    .userMetaRow {
+        flex-wrap: wrap;
+        gap: 6px;
+    }
+
+    .roleCell {
+        grid-area: role;
+        padding-left: 52px;
+        margin-top: -4px;
+    }
+
+    .roleBadge {
+        padding: 3px 9px;
+        font-size: 11.5px;
+        border-radius: 7px;
+    }
+
+    .actionsCell {
+        grid-area: actions;
+        align-self: start;
+    }
+
+    .cityCell {
+        grid-area: city;
+        align-self: end;
+        padding-top: 11px;
+        padding-right: 12px;
+        border-top: 1px solid #f1f5f9;
+        font-size: 13px;
+    }
+
+    .productsCell {
+        grid-area: products;
+        align-self: end;
+        justify-self: stretch;
+        text-align: right;
+        padding-top: 11px;
+        border-top: 1px solid #f1f5f9;
+        font-size: 13px;
+    }
+
+    .dateCell {
+        grid-area: date;
+        font-size: 12px;
+        color: #94a3b8;
+        margin-top: -4px;
+    }
+
+    .emptyState {
+        grid-column: 1 / -1;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 16px;
+    }
+
+    .loadState {
+        margin-top: 14px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+    }
+}
+
+@media (max-width: $breakpoint-mobile) {
+    .gridBody {
+        grid-template-columns: 1fr;
+        gap: 10px;
+    }
+
+    .gridRow {
+        grid-template-rows: auto auto auto;
+        grid-template-areas:
+            "user actions"
+            "role role"
+            "city products";
+        padding: 14px;
+        border-radius: 14px;
+        row-gap: 8px;
+    }
+
+    .userMeta {
+        display: none;
+    }
+
+    .dateCell {
+        display: none;
+    }
+
+    .emptyState {
+        border-radius: 14px;
+        padding: 36px 16px;
     }
 }

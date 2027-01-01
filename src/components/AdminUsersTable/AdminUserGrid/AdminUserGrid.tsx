@@ -226,7 +226,7 @@ export default function AdminUserGrid({
                                             </div>
                                         </div>
 
-                                        <div role="gridcell">
+                                        <div className={styles.roleCell} role="gridcell">
                                             <span
                                                 className={cn(
                                                     styles.roleBadge,
