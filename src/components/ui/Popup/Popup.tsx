@@ -82,6 +82,7 @@ export const Popup = ({
 
     return (
         <Dialog
+            unmountOnHide={mobileBottomSheet}
             {...dialogProps}
             ref={mergedDialogRef}
             modal

@@ -81,6 +81,10 @@ export function useBottomSheetDrag({
     }, [onDismiss]);
 
     useEffect(() => {
+        if (open === false && enabled) {
+            return;
+        }
+
         const dialogEl = dialogRef.current;
         if (dialogEl) {
             dialogEl.style.transition = "";
