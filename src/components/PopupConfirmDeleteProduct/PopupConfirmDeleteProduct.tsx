@@ -35,6 +35,7 @@ export const PopupConfirmDeleteProduct = ({
 
     return (
         <Popup
+            mobileBottomSheet
             {...popupProps}
             open={open}
             onClose={handleClose}

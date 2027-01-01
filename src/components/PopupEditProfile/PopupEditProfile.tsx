@@ -97,6 +97,7 @@ export const PopupEditProfile = ({
 
   return (
     <Popup
+      mobileBottomSheet
       {...popupProps}
       open={open}
       onClose={handleClose}

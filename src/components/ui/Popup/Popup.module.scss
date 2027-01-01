@@ -43,7 +43,7 @@
     justify-content: center;
     width: 32px;
     height: 32px;
-    margin: -4px -4px 0 0;
+    margin: -4px -4px 0 auto;
     padding: 0;
     border: 0;
     border-radius: 50%;
@@ -63,14 +63,101 @@
     outline-offset: 2px;
 }
 
+.handleArea {
+    display: none;
+}
+
+.handle {
+    display: block;
+    width: 36px;
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(35, 38, 43, 0.22);
+}
+
 .content {
     margin-top: 16px;
 }
 
 @media (max-width: 600px) {
-    .popup {
+    .popup:not(.bottomSheet) {
         width: calc(100vw - 24px);
         max-height: calc(100vh - 24px);
         padding: 20px;
+    }
+}
+
+@media (max-width: $breakpoint-mobile) {
+    .backdrop.bottomSheetBackdrop {
+        opacity: 0;
+        transition: opacity 0.25s ease;
+
+        &[data-enter] {
+            opacity: 1;
+        }
+
+        &[data-leave] {
+            opacity: 0;
+        }
+    }
+
+    .popup.bottomSheet {
+        inset: auto 0 0 0;
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        max-width: none;
+        max-height: 90dvh;
+        overflow: hidden;
+        padding: 0;
+        border: 0;
+        border-radius: 16px 16px 0 0;
+        transform: translate3d(0, 100%, 0);
+        transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+        will-change: transform;
+
+        &[data-enter] {
+            transform: translate3d(0, 0, 0);
+        }
+
+        &[data-leave] {
+            transform: translate3d(0, 100%, 0);
+        }
+
+        .handleArea {
+            display: flex;
+            flex: 0 0 auto;
+            justify-content: center;
+            padding: 10px 0 6px;
+            touch-action: none;
+            cursor: grab;
+
+            &:active {
+                cursor: grabbing;
+            }
+        }
+
+        .header {
+            flex: 0 0 auto;
+            padding: 4px 20px 12px;
+            touch-action: none;
+        }
+
+        .content {
+            flex: 1 1 auto;
+            min-height: 0;
+            margin-top: 0;
+            padding: 4px 20px calc(20px + env(safe-area-inset-bottom, 0px));
+            overflow-y: auto;
+            overscroll-behavior-y: contain;
+            -webkit-overflow-scrolling: touch;
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .backdrop.bottomSheetBackdrop,
+    .popup.bottomSheet {
+        transition: none;
     }
 }
